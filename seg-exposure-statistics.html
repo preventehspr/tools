@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEG Exposure Statistics</title>
+<meta name="claude:search" content="An industrial hygiene statistics tool for a similar exposure group. The user pastes air sampling results and an occupational exposure limit and gets the geometric mean, geometric standard deviation, 95th percentile, upper tolerance limit, exceedance fraction and an AIHA exposure category, with each result charted against the limit. Similar to IHStats or an exposure assessment calculator.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#1d2a33,#e6edf1);--mut:light-dark(#4b5b66,#9fb0ba);--pan:light-dark(#f3f7f9,#17242b);--ln:light-dark(#d5dde2,#2c3d46);--acc:light-dark(#1f6f8b,#5fb3d1);--c0:#2e8b57;--c1:#6aa84f;--c2:#d4a017;--c3:#e07b39;--c4:#c0392b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 6px}
+p.note{color:var(--mut);font-size:14px;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;margin-top:16px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:16px}
+label{font-size:14px;font-weight:600;display:block;margin:.6rem 0 .2rem}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:.5rem;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{min-height:170px;font-family:ui-monospace,Menlo,monospace}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+button{font:inherit;min-height:44px;padding:.5rem 1rem;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:.6rem .4rem 0 0}
+button.sec{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cat{border-radius:10px;padding:16px;color:#fff;margin-bottom:14px}
+.cat b{font-size:30px;display:block;line-height:1.1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--ln);border-radius:8px;padding:10px}
+.stat span{display:block;font-size:13px;color:var(--mut)}
+.stat strong{font-size:22px}
+.bars{margin-top:16px;position:relative}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--acc)}
+.bar i.over{background:var(--c4)}.bar i.nd{background:repeating-linear-gradient(45deg,var(--acc) 0 4px,transparent 4px 8px)}
+.track{position:relative}
+.oel{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--c4)}
+.warn{color:var(--c3);font-size:14px}
+.scale{display:flex;gap:4px;margin-top:14px;font-size:12px}
+.scale div{flex:1;padding:6px;border-radius:4px;color:#fff;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>SEG exposure statistics</h1>
+<p class="note">Rate a similar exposure group (SEG) from its air sampling results, using lognormal statistics and the AIHA exposure categories. Results stay in this browser.</p>
+
+<div class="grid">
+<section class="pan" aria-label="Inputs">
+  <label for="seg">SEG / agent</label>
+  <input id="seg" value="Grinding operators: respirable crystalline silica">
+  <div class="row">
+    <div><label for="oel">OEL (8-hr TWA)</label><input id="oel" type="number" min="0" step="any" value="50"></div>
+    <div><label for="unit">Units</label><select id="unit"><option>µg/m³</option><option>mg/m³</option><option>ppm</option><option>f/cc</option><option>dBA</option></select></div>
+  </div>
+  <label for="data">Results, one per line or comma separated. Write non-detects as &lt;LOD, e.g. &lt;5</label>
+  <textarea id="data">12
+31
+8
+<5
+22
+47
+18
+26</textarea>
+  <p class="note">Sample values above are examples. Non-detects are replaced with LOD ÷ √2.</p>
+  <button id="calc" type="button">Calculate</button><button id="copy" class="sec" type="button">Copy summary</button><button id="clear" class="sec" type="button">Clear</button>
+</section>
+
+<section aria-label="Results" id="out" aria-live="polite"></section>
+</div>
+
+<p class="note" style="margin-top:20px">Method: GM = e^μ, GSD = e^σ of the natural-log results; X0.95 = e^(μ + 1.645σ); exceedance fraction = 1 − Φ((ln OEL − μ) ÷ σ); 95%/95% UTL = e^(μ + Kσ) with K from the Natrella approximation. AIHA category from X0.95 as a share of the OEL: 0 under 1%, 1 from 1 to 10%, 2 from 10 to 50%, 3 from 50 to 100%, 4 over 100%. With fewer than 6 samples the estimates are very uncertain. For decisions, review with a qualified industrial hygienist. <a href="https://preventehspr.com/request-a-quote/">Request IH sampling from Prevent EHS</a>.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const COL=['--c0','--c1','--c2','--c3','--c4'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const CAT=['0: Highly controlled','1: Well controlled','2: Controlled','3: Poorly controlled','4: Uncontrolled'];
+const ACT=['No action beyond documentation.','General hazard communication; periodic reassessment.','Exposure-specific training and periodic monitoring.','Required controls, workplace monitoring and medical surveillance as the standard requires; consider respiratory protection.','Immediate controls under the hierarchy of controls, respiratory protection, and follow-up sampling.'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=3)=>Number.isFinite(n)?Number(n.toPrecision(d)).toLocaleString():'—';
+function phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function parse(txt){return txt.split(/[\s,;]+/).filter(Boolean).map(s=>{const nd=s.startsWith('<');const v=parseFloat(s.replace('<',''));return Number.isFinite(v)&&v>0?{v:nd?v/Math.SQRT2:v,raw:v,nd}:null}).filter(Boolean)}
+let summary='';
+function calc(){
+  const d=parse($('data').value),oel=parseFloat($('oel').value),u=$('unit').value,seg=$('seg').value,out=$('out');
+  save();
+  if(d.length<2){out.innerHTML='<div class="pan"><p>Enter at least two results to calculate statistics.</p></div>';return}
+  const L=d.map(x=>Math.log(x.v)),n=L.length,mu=L.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(L.reduce((a,b)=>a+(b-mu)**2,0)/(n-1));
+  const gm=Math.exp(mu),gsd=Math.exp(sd),x95=Math.exp(mu+1.645*sd);
+  const zp=1.645,zg=1.645,a=1-zg*zg/(2*(n-1)),b=zp*zp-zg*zg/n,K=a>0?(zp+Math.sqrt(zp*zp-a*b))/a:NaN,utl=Math.exp(mu+K*sd);
+  const am=d.reduce((s,x)=>s+x.v,0)/n,mx=Math.max(...d.map(x=>x.v));
+  let ef=NaN,cat=-1;
+  if(oel>0){ef=sd>0?1-phi((Math.log(oel)-mu)/sd):(gm>oel?1:0);const r=x95/oel;cat=r<.01?0:r<.1?1:r<.5?2:r<=1?3:4}
+  const top=Math.max(mx,oel>0?oel:0)*1.1;
+  let h='';
+  if(cat>=0)h+=`<div class="cat" style="background:${COL[cat]}"><span>AIHA exposure category</span><b>${CAT[cat]}</b>X0.95 is ${f(100*x95/oel,2)}% of the OEL. ${ACT[cat]}</div>`;
+  h+=`<div class="stats">${[
+    ['Samples',n+(d.some(x=>x.nd)?` (${d.filter(x=>x.nd).length} ND)`:'')],
+    ['Geometric mean',f(gm)+' '+u],['GSD',f(gsd)],
+    ['95th percentile',f(x95)+' '+u],['95%/95% UTL',f(utl)+' '+u],
+    ['Exceedance fraction',oel>0?f(100*ef,2)+'%':'—'],['Arithmetic mean',f(am)+' '+u],['Maximum',f(mx)+' '+u]
+  ].map(s=>`<div class="stat"><span>${s[0]}</span><strong>${esc(s[1])}</strong></div>`).join('')}</div>`;
+  if(n<6)h+='<p class="warn">Fewer than 6 samples: treat these estimates as preliminary.</p>';
+  if(gsd>3)h+='<p class="warn">GSD above 3: the group may not be homogeneous. Check whether it should be split into separate SEGs.</p>';
+  h+=`<div class="bars pan" aria-label="Results compared with the OEL">${d.map((x,i)=>`<div class="bar"><span>Sample ${i+1}</span><div class="track"><i class="${x.nd?'nd':x.v>oel&&oel>0?'over':''}" style="width:${100*x.v/top}%"></i>${oel>0?`<div class="oel" style="left:${100*oel/top}%"></div>`:''}</div><span>${x.nd?'&lt;'+f(x.raw):f(x.v)}</span></div>`).join('')}<p class="note">Dashed line: OEL ${f(oel)} ${esc(u)}. Red bars exceed it; striped bars are non-detects.</p></div>`;
+  h+=`<div class="scale">${CAT.map((c,i)=>`<div style="background:${COL[i]};${i===cat?'outline:3px solid var(--ink)':''}">${c.split(':')[0]}</div>`).join('')}</div>`;
+  out.innerHTML=h;
+  summary=`${seg}\nOEL: ${oel} ${u}\nn = ${n}\nGM = ${f(gm)} ${u}, GSD = ${f(gsd)}\nX0.95 = ${f(x95)} ${u}, 95%/95% UTL = ${f(utl)} ${u}\nExceedance fraction = ${f(100*ef,2)}%\nAIHA category ${cat>=0?CAT[cat]:'n/a'}`;
+}
+const KEY='peh-seg-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({seg:$('seg').value,oel:$('oel').value,unit:$('unit').value,data:$('data').value}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){$('seg').value=s.seg;$('oel').value=s.oel;$('unit').value=s.unit;$('data').value=s.data}}catch(e){}
+$('calc').addEventListener('click',calc);
+['seg','oel','unit','data'].forEach(id=>$(id).addEventListener('input',calc));
+$('clear').addEventListener('click',()=>{$('data').value='';$('seg').value='';calc()});
+$('copy').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText(summary).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary',1500)},()=>{b.textContent='Copy failed'})});
+calc();
+}
+</script>
+</body>
+</html>
