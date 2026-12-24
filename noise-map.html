@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noise Map</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#1d2a33,#e6edf1);--mut:light-dark(#4b5b66,#9fb0ba);--pan:light-dark(#f3f7f9,#17242b);--ln:light-dark(#d5dde2,#2c3d46);--acc:light-dark(#1f6f8b,#5fb3d1);--onacc:light-dark(#fff,#10191e);--bad:light-dark(#b03224,#f08a7d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 24px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+header>div:first-child{flex:1 1 320px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 4px}
+p.note{color:var(--mut);font-size:14px;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:20px;margin-top:16px}
+.grid>.mapcol{order:2}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.grid>.mapcol{order:0}}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:block;margin:.6rem 0 .2rem}
+input,select{width:100%;font:inherit;padding:.5rem;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=range]{padding:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+button{font:inherit;min-height:44px;padding:.5rem 1rem;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--onacc);cursor:pointer}
+button.sec{background:transparent;color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--acc);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--acc)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+:is(button,input,select,canvas,a):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#stage{position:relative}
+canvas{display:block;width:100%;height:auto;border:1px solid var(--ln);border-radius:8px;cursor:crosshair;touch-action:pan-y pinch-zoom;background:#fff}
+#ed{position:absolute;z-index:2;width:220px;background:var(--bg);border:1px solid var(--acc);border-radius:8px;padding:10px;box-shadow:0 4px 16px #0004}
+#ed label{margin:.2rem 0}
+#legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+#legend i{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid #0005;vertical-align:-3px;margin-right:6px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+td input{min-width:80px}td:nth-child(2) input{min-width:150px}
+#tb button{white-space:nowrap;margin:2px 0}
+.modes{margin-top:14px}.tools{margin:8px 0}
+.seg{flex-wrap:wrap}
+.warn{color:var(--bad);font-size:14px;font-weight:600;margin:.4rem 0}
+a{color:var(--acc)}
+[hidden]{display:none!important}
+#meta{display:none}
+@media print{
+ :root{color-scheme:light}
+ .noprint,#ed{display:none!important}
+ .grid{display:block}.pan{border:0;padding:0;background:none}
+ #meta{display:block}main{padding:0}h1{font-size:24px}
+ canvas,#legend i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ canvas{max-height:14cm;width:auto;max-width:100%}
+ td input{border:0;padding:0;min-height:0}tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div>
+  <h1 data-t="title"></h1>
+  <p class="note" data-m="intro"></p>
+  <p id="meta"></p>
+ </div>
+ <div class="seg noprint" role="group" aria-label="Language / Idioma"><button type="button" id="lang-en">English</button><button type="button" id="lang-es">Español</button></div>
+</header>
+
+<div class="seg modes noprint" role="group" id="modes"><button type="button" data-mode="work" data-t="mwork"></button><button type="button" data-mode="out" data-t="mout"></button></div>
+
+<div class="grid">
+<section class="mapcol">
+ <div class="pan">
+  <p class="note noprint" data-m="how"></p>
+  <div class="seg tools noprint out" role="group" id="tools"><button type="button" data-tool="s" data-t="tool_s"></button><button type="button" data-tool="q" data-t="tool_q"></button><button type="button" data-tool="b" data-t="tool_b"></button></div>
+  <div id="stage">
+   <canvas id="cv" tabindex="0"></canvas>
+   <form id="ed" hidden>
+    <div data-for="r s"><label for="edv" data-t="level"></label><input id="edv" data-f="v" type="number" min="30" max="160" step="0.1" inputmode="decimal"></div>
+    <div data-for="s"><label for="edr"><span data-t="dist"></span> <span class="un"></span></label><input id="edr" data-f="r" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div data-for="s q b"><label for="edh"><span data-t="height"></span> <span class="un"></span></label><input id="edh" data-f="h" type="number" min="0" step="any" inputmode="decimal"></div>
+    <label for="edn" data-t="place"></label><input id="edn" data-f="n" maxlength="60">
+    <div class="btns"><button type="submit" data-t="done"></button><button type="button" class="sec" id="edd" data-t="del"></button></div>
+   </form>
+  </div>
+  <ul id="legend"></ul>
+  <p class="warn" id="msg" role="status"></p>
+  <div class="btns noprint"><button type="button" id="png" data-t="png"></button><button type="button" class="sec" id="print" data-t="print"></button><button type="button" class="sec" id="csv" data-t="csv"></button></div>
+ </div>
+</section>
+
+<section class="noprint">
+ <div class="pan">
+  <h2 data-t="h1"></h2>
+  <label for="file" data-t="file"></label>
+  <input id="file" type="file" accept="image/*">
+  <p class="note" data-t="filenote"></p>
+  <div class="row">
+   <div><label for="width" data-t="width"></label><input id="width" type="number" min="1" step="any"></div>
+   <div><label for="unit" data-t="unit"></label><select id="unit"><option value="ft" data-t="ft"></option><option value="m" data-t="m"></option></select></div>
+  </div>
+  <div class="work"><label for="radius"><span data-t="radius"></span> <output id="rout"></output></label>
+  <input id="radius" type="range" min="5" max="60" step="1">
+  <p class="note" data-t="radnote"></p></div>
+  <div class="out"><label for="limit" data-t="limit"></label><input id="limit" type="number" min="30" max="100" step="1"><p class="note" data-t="limnote"></p>
+  <div class="row"><div><label for="ground" data-t="ground"></label><select id="ground"><option value="hard" data-t="hard"></option><option value="soft" data-t="soft"></option></select></div>
+  <div><label for="hr"><span data-t="hr"></span> <span class="un"></span></label><input id="hr" type="number" min="0" step="any"></div></div></div>
+  <label for="op" data-t="op"></label>
+  <input id="op" type="range" min="10" max="90" step="5">
+ </div>
+ <div class="pan">
+  <h2 data-t="h2"></h2>
+  <label for="area" data-t="area"></label><input id="area" maxlength="100">
+  <label for="date" data-t="date"></label><input id="date" type="date">
+  <div class="work"><label for="meter" data-t="meter"></label><input id="meter" maxlength="100">
+  <label for="cal" data-t="cal"></label><input id="cal" maxlength="100"></div>
+  <div class="btns"><button type="button" class="sec" id="clear" data-t="clear"></button><button type="button" class="sec" id="demo" data-t="demo"></button></div>
+ </div>
+</section>
+</div>
+
+<section class="pan">
+ <h2 data-m="h3"></h2>
+ <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+ <div class="btns noprint"><button type="button" class="sec" id="add" data-m="add"></button></div>
+ <p class="note" data-m="tnote"></p>
+</section>
+
+<section class="pan">
+ <h2 data-t="h4"></h2>
+ <p class="note" data-m="lim"></p>
+ <p class="note" data-m="method"></p>
+</section>
+</main>
+<aside id="pehs-feedback" class="noprint" style="max-width:1200px;margin:24px auto 16px;padding:12px 16px;border:1px dashed #8fa3ad;border-radius:10px;font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20Noise%20Map">preventehs@gmail.com</a></aside>
+<script>
+{
+const T={en:{
+title:'Noise map',mwork:'Workplace: from readings',mout:'Outdoor: predicted',ttl_work:'Workplace noise map',ttl_out:'Outdoor noise map (preliminary estimate)',
+tool_s:'Add source',tool_q:'Add receptor',tool_b:'Add barrier',dist:'Measured at (blank = sound power LwA)',height:'Height',limit:'Level to compare against (dBA)',limnote:'60 is only an example. Enter the limit that applies to your site, zone and time of day.',ground:'Ground',hard:'Hard (pavement, water)',soft:'Soft (grass, soil)',hr:'Map height',
+kind:'Type',k_s:'Source',k_q:'Receptor',k_b:'Barrier',pre_s:'S',pre_q:'R',pre_b:'B',res:'Result',over:'above the limit',under:'within the limit',calc:'Calculated level',
+intro_o:'Estimate how noise from equipment spreads outdoors, with distance, ground and barriers. This is a preliminary estimate. The plan and data stay in this browser.',
+how_o:'Choose what to add, then click or tap the plan. A barrier needs two clicks, one for each end. Drag to move; click to edit. With the keyboard, select an item in the table and use the arrow keys on the map.',
+h3_o:'3. Sources, receptors and barriers',add_o:'Add item',
+tnote_o:'Enter a source as a level measured at a known distance (for example, 85 dBA at 3 feet, from the data sheet or your meter) or as sound power LwA. From a measured level, sound power is estimated as Lp + 20 log(r in meters) + 8, for a source on hard ground.',
+lim_o:'Preliminary estimate for screening only. It does not replace field measurements or a full acoustic study, and it should not be used by itself to show legal compliance. Covered from ISO 9613-2 (1996): distance spreading, air absorption at 500 Hz (3.1 dB/km, 30 °C and 70% humidity), the simplified A-weighted ground method, and single diffraction over and around the ends of a barrier, up to 20 dB. Not covered: octave bands, reflections, buildings, vegetation, terrain, source directivity, double diffraction, roads as line sources, and the long-term weather correction. When a path crosses several barriers, only the most effective one counts. Low-frequency noise travels farther and passes barriers more easily than shown.',
+method_o:'Each source is treated as a point, which is reasonable at distances over twice its largest dimension. Without barriers, the standard states an accuracy of about ±3 dB up to 1,000 m, in downwind conditions; the simplifications here add to that.',
+fewo:'Add at least one source with a level to draw the map.',badh:'Enter an image width greater than 0 to calculate the map.',far:'The image covers more than 1,000 m, beyond the accuracy range of the method.',b2:'Now click the other end of the barrier.',esto:'Preliminary estimate, simplified ISO 9613-2. Does not replace measurements.',exao:'Example: generator and chiller near homes',canvas_o:'Outdoor noise map. Arrow keys move the selected item.',lless:'Below',lmore:'or more',lto:'to',
+demoO:['Generator','Chiller','House','School','Sound wall'],intro:'Place your sound level meter readings on a floor plan and see where noise reaches 85 and 90 dBA. The plan and readings stay in this browser.',
+how:'Click or tap the plan to add a reading. Drag a point to move it; click it to edit. With the keyboard, select a point in the table and use the arrow keys on the map.',
+level:'Level (dBA)',place:'Location',done:'Done',del:'Delete',png:'Download image (PNG)',print:'Print or save as PDF',csv:'Download data (CSV)',
+h1:'1. Floor plan',file:'Plan or photo of the area',filenote:'JPG or PNG, viewed from above. For a PDF plan, take a screenshot first.',width:'Actual width of the image',unit:'Units',ft:'feet',m:'meters',
+radius:'Reach of each reading:',radnote:'Areas farther than this from every reading stay uncolored, because nothing was measured there.',op:'Color strength',
+h2:'2. Survey details',area:'Facility and area',date:'Date',meter:'Meter (make, model, serial)',cal:'Calibration before and after',clear:'Clear data',demo:'Load example',
+h3:'3. Readings',zone:'Zone',tosha:'OSHA reference time',tniosh:'NIOSH reference time',add:'Add reading',edit:'Move on map',
+tnote:'Reference time is how long a person could stay at that constant level before reaching a 100% dose. OSHA: 90 dBA for 8 hours, 5 dB exchange rate. NIOSH: 85 dBA for 8 hours, 3 dB exchange rate.',
+h4:'Limits of this map',lim:'This map is a screening aid. It does not replace personal noise dosimetry or an evaluation by a qualified industrial hygienist. A level on the map is not a worker’s 8-hour exposure: OSHA’s 85 dBA action level and 90 dBA limit apply to time-weighted averages, so time spent in each zone matters. Colors between readings are estimates; walls, machines and reflections are not modeled. Take more readings near sources, at work stations and where the color changes.',
+method:'Method: distance-weighted interpolation of the dBA levels (modified Shepard), limited to the reach you set. Contours every 5 dBA. References: OSHA 29 CFR 1910.95 and NIOSH Publication 98-126.',
+zn:['','','OSHA action level','OSHA 8-hour limit','',''],
+few:'Add at least 3 readings with a level to draw the map.',noperm:'Above 115 dBA: not permitted',more:'More than 24 h',h:'h',min:'min',
+badimg:'That file could not be opened as an image. Use a JPG or PNG.',nosave:'The browser could not save this plan. Download your files before closing the page.',
+badval:'Levels must be between 30 and 140 dBA (up to 160 for an outdoor source).',confirm:'Click again to clear',est:'Estimated between readings. Not a dose measurement.',exa:'Example: machine shop',canvas:'Noise map. Arrow keys move the selected reading.',pt:'Reading',
+demoN:['Entrance','Assembly bench','Lathe','Grinder','Press','Compressor','Storage','Packing','Office door']
+},es:{
+title:'Mapa de ruido',mwork:'Ocupacional: con lecturas',mout:'Exterior: predicción',ttl_work:'Mapa de ruido ocupacional',ttl_out:'Mapa de ruido exterior (estimado preliminar)',
+tool_s:'Añadir fuente',tool_q:'Añadir receptor',tool_b:'Añadir barrera',dist:'Medido a (vacío = potencia sonora LwA)',height:'Altura',limit:'Nivel para comparar (dBA)',limnote:'60 es solo un ejemplo. Escriba el límite que aplica a su lugar, zona y horario.',ground:'Suelo',hard:'Duro (pavimento, agua)',soft:'Blando (grama, tierra)',hr:'Altura del mapa',
+kind:'Tipo',k_s:'Fuente',k_q:'Receptor',k_b:'Barrera',pre_s:'F',pre_q:'R',pre_b:'B',res:'Resultado',over:'sobre el límite',under:'dentro del límite',calc:'Nivel calculado',
+intro_o:'Estime cómo se propaga al exterior el ruido de equipos, según la distancia, el suelo y las barreras. Es un estimado preliminar. El plano y los datos se quedan en este navegador.',
+how_o:'Escoja qué añadir y haga clic o toque el plano. Una barrera necesita dos clics, uno en cada extremo. Arrastre para mover; haga clic para editar. Con el teclado, seleccione un elemento en la tabla y use las flechas sobre el mapa.',
+h3_o:'3. Fuentes, receptores y barreras',add_o:'Añadir elemento',
+tnote_o:'Escriba cada fuente como un nivel medido a una distancia conocida (por ejemplo, 85 dBA a 3 pies, de la hoja técnica o de su sonómetro) o como potencia sonora LwA. A partir de un nivel medido, la potencia se estima como Lp + 20 log(r en metros) + 8, para una fuente sobre suelo duro.',
+lim_o:'Estimado preliminar, solo para evaluación inicial. No sustituye mediciones de campo ni un estudio acústico completo, y no debe usarse por sí solo para demostrar cumplimiento legal. Cubre de ISO 9613-2 (1996): dispersión por distancia, absorción del aire a 500 Hz (3.1 dB/km, 30 °C y 70% de humedad), el método simplificado de suelo para niveles A, y la difracción simple por encima y por los extremos de una barrera, hasta 20 dB. No cubre: bandas de octava, reflexiones, edificios, vegetación, relieve, directividad de la fuente, difracción doble, carreteras como fuentes lineales ni la corrección meteorológica a largo plazo. Si un trayecto cruza varias barreras, solo cuenta la más efectiva. El ruido de baja frecuencia llega más lejos y pasa las barreras con más facilidad de lo que se muestra.',
+method_o:'Cada fuente se trata como un punto, lo que es razonable a distancias mayores del doble de su dimensión más grande. Sin barreras, la norma indica una exactitud de cerca de ±3 dB hasta 1,000 m, con viento a favor; las simplificaciones de esta herramienta se suman a eso.',
+fewo:'Añada al menos una fuente con nivel para dibujar el mapa.',badh:'Escriba un ancho de imagen mayor de 0 para calcular el mapa.',far:'La imagen cubre más de 1,000 m, fuera del rango de exactitud del método.',b2:'Ahora haga clic en el otro extremo de la barrera.',esto:'Estimado preliminar, ISO 9613-2 simplificado. No sustituye mediciones.',exao:'Ejemplo: generador y chiller cerca de viviendas',canvas_o:'Mapa de ruido exterior. Las flechas mueven el elemento seleccionado.',lless:'Menos de',lmore:'o más',lto:'a',
+demoO:['Generador','Chiller','Casa','Escuela','Muro acústico'],intro:'Coloque las lecturas de su sonómetro sobre un plano y vea dónde el ruido llega a 85 y 90 dBA. El plano y las lecturas se quedan en este navegador.',
+how:'Haga clic o toque el plano para añadir una lectura. Arrastre un punto para moverlo; haga clic en él para editarlo. Con el teclado, seleccione un punto en la tabla y use las flechas sobre el mapa.',
+level:'Nivel (dBA)',place:'Lugar',done:'Listo',del:'Borrar',png:'Descargar imagen (PNG)',print:'Imprimir o guardar en PDF',csv:'Descargar datos (CSV)',
+h1:'1. Plano',file:'Plano o foto del área',filenote:'JPG o PNG, visto desde arriba. Si el plano está en PDF, haga primero una captura de pantalla.',width:'Ancho real de la imagen',unit:'Unidades',ft:'pies',m:'metros',
+radius:'Alcance de cada lectura:',radnote:'Las áreas más lejanas que esto de toda lectura quedan sin color, porque allí no se midió.',op:'Intensidad del color',
+h2:'2. Datos del estudio',area:'Instalación y área',date:'Fecha',meter:'Sonómetro (marca, modelo, serie)',cal:'Calibración antes y después',clear:'Borrar datos',demo:'Cargar ejemplo',
+h3:'3. Lecturas',zone:'Zona',tosha:'Tiempo de referencia OSHA',tniosh:'Tiempo de referencia NIOSH',add:'Añadir lectura',edit:'Mover en el mapa',
+tnote:'El tiempo de referencia es cuánto podría estar una persona en ese nivel constante antes de llegar al 100% de la dosis. OSHA: 90 dBA por 8 horas, tasa de intercambio de 5 dB. NIOSH: 85 dBA por 8 horas, tasa de intercambio de 3 dB.',
+h4:'Límites de este mapa',lim:'Este mapa es una ayuda para evaluación preliminar. No sustituye la dosimetría personal de ruido ni la evaluación de un higienista industrial cualificado. Un nivel en el mapa no es la exposición de 8 horas de un trabajador: el nivel de acción de 85 dBA y el límite de 90 dBA de OSHA aplican a promedios ponderados en el tiempo, así que importa cuánto tiempo se pasa en cada zona. Los colores entre lecturas son estimados; no se modelan paredes, máquinas ni reflexiones. Tome más lecturas cerca de las fuentes, en los puestos de trabajo y donde cambia el color.',
+method:'Método: interpolación de los niveles en dBA ponderada por distancia (Shepard modificado), limitada al alcance que usted indique. Contornos cada 5 dBA. Referencias: OSHA 29 CFR 1910.95 y publicación NIOSH 98-126.',
+zn:['','','nivel de acción de OSHA','límite de OSHA de 8 horas','',''],
+few:'Añada al menos 3 lecturas con nivel para dibujar el mapa.',noperm:'Sobre 115 dBA: no permitido',more:'Más de 24 h',h:'h',min:'min',
+badimg:'No se pudo abrir ese archivo como imagen. Use un JPG o PNG.',nosave:'El navegador no pudo guardar este plano. Descargue sus archivos antes de cerrar la página.',
+badval:'Los niveles deben estar entre 30 y 140 dBA (hasta 160 para una fuente exterior).',confirm:'Haga clic otra vez para borrar',est:'Estimado entre lecturas. No es una medición de dosis.',exa:'Ejemplo: taller de maquinado',canvas:'Mapa de ruido. Las flechas mueven la lectura seleccionada.',pt:'Lectura',
+demoN:['Entrada','Mesa de ensamblaje','Torno','Esmeriladora','Prensa','Compresor','Almacén','Empaque','Puerta de oficina']
+}};
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),KEY='peh-noise-v2';
+const EDGES={work:[80,85,90,95,100],out:[45,50,55,60,65]},COL=[[74,144,190],[126,190,150],[246,214,75],[240,138,48],[208,52,44],[112,28,92]];
+const DEMO=[[.09,.86,72],[.25,.66,81],[.2,.24,88],[.44,.2,97],[.63,.3,94],[.9,.16,101],[.9,.52,84],[.6,.72,79],[.36,.88,74]];
+let L='en',mode='work',S={},img=null,sel=-1,tool='s',pend=null,saveFail=false,imgErr=false,st;const isO=()=>mode==='out';
+const base={width:100,unit:'ft',radius:30,op:55,area:'',date:'',meter:'',cal:'',limit:60,ground:'hard',hr:5,demo:true,src:''};
+const demoWork=()=>({...base,pts:DEMO.map((d,i)=>({t:'r',x:d[0],y:d[1],v:d[2],n:'',k:i}))});
+const demoOut=()=>({...base,width:400,pts:[{t:'s',x:.2,y:.3,v:78,r:23,h:6,n:'',k:0},{t:'s',x:.22,y:.72,v:68,r:30,h:5,n:'',k:1},{t:'q',x:.72,y:.27,h:5,n:'',k:2},{t:'q',x:.8,y:.75,h:5,n:'',k:3},{t:'b',x:.36,y:.12,x2:.36,y2:.5,h:12,n:'',k:4}]});
+const demoOf=m=>m==='out'?demoOut():demoWork();
+const t=k=>T[L][k],tm=k=>isO()&&T[L][k+'_o']||T[L][k],band=v=>EDGES[mode].filter(e=>v>=e).length,valid=v=>Number.isFinite(v)&&v>=30&&v<=140;
+const okv=p=>p.t==='s'?Number.isFinite(p.v)&&p.v>=30&&p.v<=160:valid(p.v);
+const zones=()=>{const E=EDGES[mode];return[t('lless')+' '+E[0],...E.slice(1).map((e,i)=>E[i]+' '+t('lto')+' '+e),E[4]+' '+t('lmore')]};
+const name=p=>p.n||(p.k!=null?t(isO()?'demoO':'demoN')[p.k]:'');
+const tag=i=>{const p=st.pts[i];return p.t==='r'?''+(i+1):t('pre_'+p.t)+st.pts.slice(0,i+1).filter(q=>q.t===p.t).length};
+const area=()=>st.area||(st.demo?t(isO()?'exao':'exa'):'');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const osha=v=>8/2**((v-90)/5),niosh=v=>8/2**((v-85)/3);
+function dur(h){if(h>24)return t('more');if(h>=1)return (Math.round(h*10)/10)+' '+t('h');const m=h*60;return (m>=10?Math.round(m):m>=1?m.toFixed(1):m.toFixed(2))+' '+t('min')}
+const oshaTxt=v=>v>115?t('noperm'):dur(osha(v));
+// Interpolated level at pixel x,y; NaN where no reading is within reach R
+function level(P,x,y,R){let s=0,w=0;for(const p of P){const d=Math.hypot(x-p.px,y-p.py);if(d<.5)return p.v;if(d<R){const q=((R-d)/(R*d))**2;s+=q*p.v;w+=q}}return w?s/w:NaN}
+// Outdoor prediction, simplified ISO 9613-2:1996, A-weighted at 500 Hz. All lengths in meters.
+const ALPHA=3.1,LAMBDA=.68,lg=Math.log10;
+const Dz=(z,k)=>Math.min(20,Math.max(0,10*lg(Math.max(1,3+20/LAMBDA*z*k))));
+function contrib(q,B,x,y,hr){
+ const dp=Math.hypot(x-q.x,y-q.y),d=Math.max(1,Math.hypot(dp,q.h-hr)),dh=q.h-hr;
+ const Om=10*lg(1+(dp*dp+dh*dh+1e-9)/(dp*dp+(q.h+hr)**2+1e-9)),Agr=st.ground==='soft'?Math.max(0,4.8-(q.h+hr)/d*(17+300/d)):0;
+ const free=q.lw+Om-20*lg(d)-11-ALPHA*d/1000;let out=free-Agr;
+ for(const b of B){
+  const ex=b.x2-b.x,ey=b.y2-b.y,rx=x-q.x,ry=y-q.y,D=rx*ey-ry*ex;if(Math.abs(D)<1e-9)continue;
+  const f=((b.x-q.x)*ey-(b.y-q.y)*ex)/D,g=((b.x-q.x)*ry-(b.y-q.y)*rx)/D;if(f<=0||f>=1||g<0||g>1)continue;
+  const s1=Math.hypot(f*dp,b.h-q.h),s2=Math.hypot((1-f)*dp,b.h-hr),low=b.h<q.h+(hr-q.h)*f,z=(s1+s2-Math.hypot(dp,dh))*(low?-1:1);
+  const K=z>0?Math.exp(-Math.sqrt(s1*s2*d/(2*z))/2000):1;
+  let e=10**((free-Math.max(Agr,Dz(z,K)))/10);
+  if(!low)for(const [u,v] of [[b.x,b.y],[b.x2,b.y2]]){const zl=Math.hypot(Math.hypot(u-q.x,v-q.y)+Math.hypot(x-u,y-v),dh)-Math.hypot(dp,dh);e+=10**((free-Agr-10*lg(3+20/LAMBDA*zl))/10)}
+  out=Math.min(out,10*lg(e))}
+ return out}
+const conv=()=>st.unit==='ft'?.3048:1;
+function model(){const c=conv(),k=+st.width*c,a=cv.height/cv.width;if(!(k>0))return null;
+ const P=st.pts.map(p=>({...p,x:p.x*k,y:p.y*k*a,x2:p.x2*k,y2:p.y2*k*a,h:Math.max(0,+p.h||0)*c}));
+ return{k,Q:P.filter(p=>p.t==='s'&&okv(p)).map(p=>({...p,lw:p.r>0?p.v+20*lg(p.r*c)+8:p.v})),B:P.filter(p=>p.t==='b'),P}}
+function predict(M,x,y,hr){let e=0;for(const q of M.Q)e+=10**(contrib(q,M.B,x,y,hr)/10);return 10*lg(e)}
+const recLevel=i=>{const M=model();return M&&M.Q.length?predict(M,M.P[i].x,M.P[i].y,M.P[i].h):NaN};
+function drawPlan(){
+ const W=cv.width,H=cv.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ if(img){ctx.drawImage(img,0,0,W,H);return}
+ const r=(x,y,w,h)=>ctx.strokeRect(x*W,y*H,w*W,h*H);
+ if(isO()){ctx.fillStyle='#dfe4e7';ctx.fillRect(.5*W,0,.07*W,H);ctx.strokeStyle='#33424c';ctx.lineWidth=3;r(.05,.1,.12,.75);for(const m of [[.7,.12,.09,.12],[.85,.12,.09,.12],[.7,.38,.09,.12],[.85,.38,.09,.12],[.7,.82,.24,.12]])r(...m);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(.535*W,0);ctx.lineTo(.535*W,H);ctx.stroke();ctx.setLineDash([]);return}
+ ctx.strokeStyle='#33424c';ctx.lineWidth=6;r(.03,.05,.94,.9);
+ ctx.lineWidth=4;ctx.beginPath();for(const l of [[.78,.05,.78,.28],[.78,.4,.78,.95],[.78,.68,.97,.68],[.3,.78,.3,.95],[.3,.78,.45,.78],[.52,.78,.52,.95]]){ctx.moveTo(l[0]*W,l[1]*H);ctx.lineTo(l[2]*W,l[3]*H)}ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='#7b8b95';for(const m of [[.12,.12,.16,.08],[.4,.1,.08,.07],[.59,.16,.08,.1],[.86,.08,.08,.06],[.15,.56,.2,.07],[.56,.6,.16,.08]])r(...m);
+}
+function grid(fn,s){const nx=Math.ceil(cv.width/s)+1,ny=Math.ceil(cv.height/s)+1,g=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)g[j*nx+i]=fn(i*s,j*s);return{g,nx,ny,s}}
+function segs({g,nx,ny,s},c){const out=[];for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+ const q=[g[j*nx+i],g[j*nx+i+1],g[(j+1)*nx+i+1],g[(j+1)*nx+i]];if(q.some(Number.isNaN))continue;
+ const X=[i,i+1,i+1,i],Y=[j,j,j+1,j+1],e=[];
+ for(let k=0;k<4;k++){const m=(k+1)%4;if((q[k]>=c)!==(q[m]>=c)){const f=(c-q[k])/(q[m]-q[k]);e.push([(X[k]+f*(X[m]-X[k]))*s,(Y[k]+f*(Y[m]-Y[k]))*s])}}
+ if(e.length===4&&((q[0]+q[1]+q[2]+q[3])/4>=c)===(q[0]>=c))e.push(e.shift());
+ for(let k=0;k+1<e.length;k+=2)out.push([e[k],e[k+1]])}return out}
+function halo(s,x,y,size,align='center'){ctx.font=`700 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=size/3.5;ctx.strokeStyle='#fff';ctx.strokeText(s,x,y);ctx.fillStyle='#14202a';ctx.fillText(s,x,y)}
+function draw(clean){
+ const W=cv.width,H=cv.height,u=W/1200;drawPlan();
+ const P=st.pts.filter(p=>p.t!=='b').map(p=>({v:p.v,px:p.x*W,py:p.y*H})),V=P.filter(p=>valid(p.v)),M=isO()?model():null;
+  const m2=M&&M.k/W,rad=st.radius/100*W,fn=isO()?(x,y)=>predict(M,x*m2,y*m2,Math.max(0,+st.hr||0)*conv()):(x,y)=>level(V,x,y,rad);
+ if(isO()?M&&M.Q.length:V.length>=3){
+  const G=grid(fn,Math.max(3,Math.round(W/300))),o=document.createElement('canvas');o.width=W;o.height=H;
+  const c=o.getContext('2d'),im=c.createImageData(W,H),d=im.data,{g,nx,s}=G,a=Math.round(st.op*2.55);
+  for(let y=0;y<H;y++){const j=y/s|0,fy=y/s-j;for(let x=0;x<W;x++){const i=x/s|0,fx=x/s-i,k=j*nx+i;
+   let v=(g[k]*(1-fx)+g[k+1]*fx)*(1-fy)+(g[k+nx]*(1-fx)+g[k+nx+1]*fx)*fy;if(v!==v)v=fn(x,y);if(v!==v)continue;
+   const q=COL[band(v)],z=(y*W+x)*4;d[z]=q[0];d[z+1]=q[1];d[z+2]=q[2];d[z+3]=a}}
+  c.putImageData(im,0,0);ctx.drawImage(o,0,0);
+  const used=[];
+  const lim=+st.limit;
+  for(const e of isO()?[...EDGES.out,70,75,80].filter(e=>e!==lim).concat(lim>0?[lim]:[]):[80,95,100,105,110,115,85,90]){const S=segs(G,e);if(!S.length)continue;const key=isO()?e===lim:e===85||e===90;
+   ctx.beginPath();for(const [p,q] of S){ctx.moveTo(...p);ctx.lineTo(...q)}
+   ctx.lineCap='round';ctx.strokeStyle='#14202a';ctx.lineWidth=(key?e===85?3:5:1.3)*u;ctx.stroke();
+   if(key||isO()&&e<=65)used.push([e,S])}
+  for(const [e,S] of used){let best=null,bd=-1;for(const [p] of S){if(p[0]<50*u||p[0]>W-50*u||p[1]<25*u||p[1]>H-25*u)continue;let m=1e9;for(const q of P)m=Math.min(m,Math.hypot(p[0]-q.px,p[1]-q.py));for(const q of used)if(q.lab)m=Math.min(m,Math.hypot(p[0]-q.lab[0],p[1]-q.lab[1]));if(m>bd){bd=m;best=p}}
+   if(best){used.find(q=>q[0]===e).lab=best;halo(e+' dBA',best[0],best[1],(isO()&&e!==lim?16:20)*u)}}
+ }
+ st.pts.forEach((p,i)=>{const x=p.x*W,y=p.y*H;
+  if(p.t==='b'){ctx.lineCap='round';for(const [c,l] of [['#fff',11],[i===sel&&!clean?'#1f6f8b':'#14202a',6]]){ctx.strokeStyle=c;ctx.lineWidth=l*u;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(p.x2*W,p.y2*H);ctx.stroke()}halo(tag(i),(x+p.x2*W)/2+22*u,(y+p.y2*H)/2,20*u);return}
+  const sq=p.t==='q',txt=sq?(Number.isFinite(recLevel(i))?recLevel(i).toFixed(0)+' dBA':'–'):p.t==='s'?'':okv(p)?p.v:'?';ctx.beginPath();if(sq)ctx.rect(x-9*u,y-9*u,18*u,18*u);else ctx.arc(x,y,9*u,0,7);ctx.fillStyle=i===sel&&!clean?'#1f6f8b':'#14202a';ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();
+  if(i===sel&&!clean){ctx.beginPath();ctx.arc(x,y,15*u,0,7);ctx.strokeStyle='#1f6f8b';ctx.stroke()}
+  const right=x>W*.93;halo(tag(i)+(txt===''?'':': '+txt),x+(right?-16:16)*u,y,20*u,right?'right':'left')});
+ if(pend){ctx.beginPath();ctx.arc(pend.x*W,pend.y*H,8*u,0,7);ctx.fillStyle='#1f6f8b';ctx.fill()}
+ const w=+st.width;if(w>0){const raw=w/5,m=10**Math.floor(Math.log10(raw)),n=[5,2,1].find(k=>k*m<=raw)*m,l=n/w*W,x=W-l-24*u,y=H-20*u;
+  ctx.fillStyle='#fffd';ctx.fillRect(x-12*u,y-34*u,l+24*u,46*u);ctx.fillStyle='#14202a';ctx.fillRect(x,y,l,5*u);halo(n+' '+t(st.unit),x+l/2,y-15*u,18*u)}
+}
+function size(){let a=img?img.height/img.width:.62;cv.width=1200;cv.height=Math.max(200,Math.round(1200*a))}
+function msg(){const n=st.pts.filter(p=>p.t!=='q'&&okv(p)).length;$('msg').textContent=imgErr?t('badimg'):pend?t('b2'):st.pts.some(p=>p.v!=null&&!okv(p))?t('badval'):isO()&&!(+st.width>0)?t('badh'):isO()?n<1?t('fewo'):st.width*conv()>1000?t('far'):saveFail?t('nosave'):'':n<3?t('few'):saveFail?t('nosave'):''}
+function heads(){return isO()?['#',t('kind'),t('place'),'dBA',t('dist')+' ('+t(st.unit)+')',t('height')+' ('+t(st.unit)+')',t('res')]:['#',t('place'),'dBA',t('zone'),t('tosha'),t('tniosh')]}
+function table(){
+ $('th').innerHTML='<tr>'+heads().map(h=>`<th>${h}</th>`).join('')+'<th class="noprint"></th></tr>';
+ const inp=(f,p,i,l)=>f==='n'?`<input data-f="n" maxlength="60" aria-label="${t('place')} ${tag(i)}" value="${esc(name(p))}">`:`<input data-f="${f}" type="number" min="0" step="any" aria-label="${l} ${tag(i)}" value="${esc(p[f]??'')}">`;
+ $('tb').innerHTML=st.pts.map((p,i)=>`<tr data-i="${i}"><td>${tag(i)}</td>`+(isO()?`<td>${t('k_'+p.t)}</td><td>${inp('n',p,i)}</td><td>${p.t==='s'?inp('v',p,i,'dBA'):''}</td><td>${p.t==='s'?inp('r',p,i,t('dist')):''}</td><td>${inp('h',p,i,t('height'))}</td><td data-c="res"></td>`:`<td>${inp('n',p,i)}</td><td>${inp('v',p,i,'dBA')}</td><td data-c="z"></td><td data-c="o"></td><td data-c="ni"></td>`)+`<td class="noprint"><button type="button" class="sec" data-a="move">${t('edit')}</button> <button type="button" class="sec" data-a="del" aria-label="${t('del')} ${tag(i)}">${t('del')}</button></td></tr>`).join('');cells()}
+function resTxt(i){if(st.pts[i].t!=='q')return'';const v=recLevel(i);return Number.isFinite(v)?v.toFixed(0)+' dBA'+(st.limit>0?', '+t(Math.round(v)>st.limit?'over':'under'):''):'–'}
+function cells(){[...$('tb').rows].forEach((r,i)=>{const p=st.pts[i],v=p.v,ok=valid(v),c=k=>r.querySelector(`[data-c=${k}]`);if(isO()){c('res').textContent=resTxt(i);return}c('z').textContent=ok?zones()[band(v)]+' dBA':'–';c('o').textContent=ok?oshaTxt(v):'–';c('ni').textContent=ok?dur(niosh(v)):'–'})}
+function meta(){$('meta').textContent=[area(),st.date,...(isO()?[]:[st.meter,st.cal])].filter(Boolean).join(' · ')}
+let sv;function save(){clearTimeout(sv);sv=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({mode,...S}));saveFail=false}catch(e){saveFail=true}msg()},300)}
+let raf=0;function refresh(full){if(full)table();else cells();msg();meta();save();if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function openEd(i,focus=true){sel=i;const p=st.pts[i],e=$('ed'),b=cv.getBoundingClientRect();e.querySelectorAll('[data-for]').forEach(d=>d.hidden=!d.dataset.for.split(' ').includes(p.t));for(const f of ['v','r','h'])$('ed'+f).value=p[f]??'';$('edn').value=name(p);e.hidden=false;
+ e.style.left=Math.max(0,Math.min(b.width-220,p.x*b.width-110))+'px';const y=p.y*b.height;e.style.top=(y>b.height/2&&y>e.offsetHeight+18?y-e.offsetHeight-18:y+18)+'px';if(focus){const q=$(p.t==='r'||p.t==='s'?'edv':'edh');q.focus({preventScroll:true});q.select()}refresh()}
+function closeEd(){$('ed').hidden=true;sel=-1;refresh(true)}
+function del(i){st.pts.splice(i,1);st.demo=false;closeEd()}
+function addPt(x,y,x2,y2){const u=st.unit==='ft',p=!isO()?{t:'r',v:null}:tool==='s'?{t:'s',v:null,r:u?3:1,h:u?5:1.5}:tool==='q'?{t:'q',h:u?5:1.5}:{t:'b',x2,y2,h:u?10:3};st.pts.push({...p,x,y,n:''});table();openEd(st.pts.length-1)}
+function setF(p,f,s){if(f==='n'){p.n=s;delete p.k}else p[f]=s===''?null:parseFloat(s)}
+function place(x,y){if(isO()&&tool==='b'){if(!pend){pend={x,y};refresh();return}const a=pend;pend=null;if(Math.hypot(a.x-x,a.y-y)<.01){refresh();return}addPt(a.x,a.y,x,y)}else addPt(x,y)}
+const pos=e=>{const b=cv.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height)),b]};
+// Nearest item within 20 screen px; end: '' first end or point, '2' second end, 'm' whole barrier
+let end='';const hit=(x,y,b)=>{let k=-1,m=20;const D=(u,v)=>Math.hypot((u-x)*b.width,(v-y)*b.height),tr=(d,i,e)=>{if(d<m){m=d;k=i;end=e}};st.pts.forEach((p,i)=>{tr(D(p.x,p.y),i,'');if(p.t==='b'){tr(D(p.x2,p.y2),i,'2');tr(D((p.x+p.x2)/2,(p.y+p.y2)/2),i,'m')}});return k};
+const clip=v=>Math.min(1,Math.max(0,v));
+function shift(p,dx,dy){if(p.t==='b'){dx=Math.max(-Math.min(p.x,p.x2),Math.min(1-Math.max(p.x,p.x2),dx));dy=Math.max(-Math.min(p.y,p.y2),Math.min(1-Math.max(p.y,p.y2),dy));p.x2+=dx;p.y2+=dy}p.x=clip(p.x+dx);p.y=clip(p.y+dy)}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(e.button)return;const[x,y,b]=pos(e),i=pend?-1:hit(x,y,b);drag={i,end,x:e.clientX,y:e.clientY,moved:false};if(i>=0)cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('touchstart',e=>{const q=e.touches[0],[x,y,b]=pos(q);if(hit(x,y,b)>=0)e.preventDefault()},{passive:false});
+cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;if(drag.moved&&drag.i>=0){$('ed').hidden=true;sel=drag.i;const[x,y]=pos(e);const p=st.pts[drag.i];if(drag.end==='m')shift(p,x-(p.x+p.x2)/2,y-(p.y+p.y2)/2);else{p['x'+drag.end]=x;p['y'+drag.end]=y}refresh()}});
+cv.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d)return;if(d.i>=0){if(d.moved)closeEd();else openEd(d.i)}else if(!d.moved){if(!$('ed').hidden)closeEd();else{const[x,y]=pos(e);place(x,y)}}});
+cv.addEventListener('pointercancel',()=>{drag=null});
+cv.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m||sel<0)return;e.preventDefault();const p=st.pts[sel],k=e.shiftKey?.05:.01;shift(p,m[0]*k,m[1]*k);refresh()});
+$('ed').addEventListener('submit',e=>{e.preventDefault();closeEd()});
+$('ed').addEventListener('keydown',e=>{if(e.key==='Escape')closeEd()});
+$('ed').addEventListener('input',e=>{setF(st.pts[sel],e.target.dataset.f,e.target.value);refresh(true)});
+$('edd').addEventListener('click',()=>del(sel));
+$('tb').addEventListener('input',e=>{const p=st.pts[e.target.closest('tr').dataset.i];setF(p,e.target.dataset.f,e.target.value);refresh()});
+$('tb').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('tr').dataset.i;if(a==='del')del(i);else{$('ed').hidden=true;sel=i;cv.focus();refresh()}});
+$('add').addEventListener('click',()=>{pend=null;addPt(.5,.4,.5,.6);cv.scrollIntoView({block:'center'})});
+const F=['width','unit','radius','op','area','date','meter','cal','limit','ground','hr'],NUM=['radius','op','width','limit','hr'];
+F.forEach(f=>$(f).addEventListener('input',e=>{st[f]=NUM.includes(f)?+e.target.value:e.target.value;rad();refresh(f==='unit')}));
+function rad(){document.querySelectorAll('.un').forEach(e=>e.textContent='('+t(st.unit)+')');const w=+st.width;$('rout').textContent=w>0?Math.round(st.radius/100*w*10)/10+' '+t(st.unit):st.radius+'%'}
+function fill(){F.forEach(f=>$(f).value=f==='area'?area():st[f]);rad()}
+function load(s){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s})}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const i=await load(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);img=await load(d);st.src=d;pend=null;imgErr=false;if(st.demo){st.pts=[];st.demo=false}$('ed').hidden=true;sel=-1;size();fill();refresh(true)}catch(_){imgErr=true;msg()}URL.revokeObjectURL(url);e.target.value=''});
+function armed(b,k,fn){let on=0;b.addEventListener('click',()=>{if(!on&&!st.demo&&st.pts.length){on=setTimeout(()=>{on=0;b.textContent=t(k)},3000);b.textContent=t('confirm');return}clearTimeout(on);on=0;b.textContent=t(k);fn()})}
+armed($('clear'),'clear',()=>{pend=null;st.pts=[];st.demo=false;fill();closeEd()});
+armed($('demo'),'demo',()=>{pend=null;img=null;st=S[mode]=demoOf(mode);size();fill();closeEd()});
+function down(blob,n){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const fname=x=>(L==='es'?'mapa-de-ruido':'noise-map')+(isO()?L==='es'?'-exterior':'-outdoor':'')+(st.date?'-'+st.date:'')+'.'+x;
+$('csv').addEventListener('click',()=>{const q=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},w=+st.width,h=w*cv.height/cv.width,rows=isO()?[[t('limit'),st.limit],[t('ground'),t(st.ground)],[t('hr')+' ('+t(st.unit)+')',st.hr],[t('esto')],[],[...heads(),'X','Y','X2','Y2'],...st.pts.map((p,i)=>[tag(i),t('k_'+p.t),name(p),p.v??'',p.r??'',p.h??'',resTxt(i),(p.x*w).toFixed(1),(p.y*h).toFixed(1),p.t==='b'?(p.x2*w).toFixed(1):'',p.t==='b'?(p.y2*h).toFixed(1):''])]:null,d=[[t('area'),area()],[t('date'),st.date],...(rows||[[t('meter'),st.meter],[t('cal'),st.cal],[],['#',t('place'),'dBA','X ('+t(st.unit)+')','Y ('+t(st.unit)+')',t('zone'),t('tosha'),t('tniosh')],...st.pts.map((p,i)=>{const ok=valid(p.v);return[i+1,name(p),p.v??'',(p.x*w).toFixed(1),(p.y*h).toFixed(1),ok?zones()[band(p.v)]:'',ok?oshaTxt(p.v):'',ok?dur(niosh(p.v)):'']})])];down(new Blob(['\ufeff'+d.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fname('csv'))});
+$('png').addEventListener('click',()=>{draw(true);const W=1200,H=cv.height,o=document.createElement('canvas');o.width=W;o.height=H+190;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,o.height);c.fillStyle='#14202a';c.font='700 30px system-ui,sans-serif';c.fillText(t('ttl_'+mode),24,42,W-48);c.font='18px system-ui,sans-serif';c.fillText($('meta').textContent,24,72,W-48);c.drawImage(cv,0,92);
+ let x=24;const y=H+116;c.font='17px system-ui,sans-serif';zones().forEach((z,i)=>{c.fillStyle=`rgb(${COL[i]})`;c.fillRect(x,y,22,22);c.strokeStyle='#14202a';c.strokeRect(x,y,22,22);c.fillStyle='#14202a';c.fillText(z+' dBA',x+30,y+17);x+=192});
+ c.font='16px system-ui,sans-serif';c.fillText(t(isO()?'esto':'est')+' Prevent EHS · preventehspr.com',24,H+172,W-48);draw();o.toBlob(b=>down(b,fname('png')))});
+$('print').addEventListener('click',()=>{closeEd();cancelAnimationFrame(raf);raf=0;draw(true);window.print()});
+const press=(box,k,v)=>document.querySelectorAll(`#${box} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
+function lang(l){L=l;document.documentElement.lang=l;document.title=t('title');document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-m]').forEach(e=>e.textContent=tm(e.dataset.m));
+ $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-es').setAttribute('aria-pressed',l==='es');press('modes','mode',mode);press('tools','tool',tool);document.querySelectorAll('.work').forEach(e=>e.hidden=isO());document.querySelectorAll('.out').forEach(e=>e.hidden=!isO());
+ cv.setAttribute('aria-label',tm('canvas'));$('legend').innerHTML=zones().map((z,i)=>`<li><i style="background:rgb(${COL[i]})"></i>${z} dBA${!isO()&&t('zn')[i]?' ('+t('zn')[i]+')':''}</li>`).join('');$('ed').hidden=true;sel=-1;pend=null;fill();refresh(true)}
+async function setMode(m){mode=m;st=S[m];img=null;imgErr=false;if(st.src)try{const i=await load(st.src);if(mode!==m)return;img=i}catch(e){st.src=''}size();lang(L)}
+$('lang-en').addEventListener('click',()=>lang('en'));$('lang-es').addEventListener('click',()=>lang('es'));
+$('modes').addEventListener('click',e=>{const m=e.target.dataset.mode;if(m&&m!==mode)setMode(m)});
+$('tools').addEventListener('click',e=>{const k=e.target.dataset.tool;if(!k)return;tool=k;pend=null;$('ed').hidden=true;sel=-1;press('tools','tool',tool);refresh()});
+S={work:demoWork(),out:demoOut()};let m0='work';try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const m of ['work','out'])if(s[m]&&Array.isArray(s[m].pts))S[m]={...base,...s[m]};if(s.mode==='out')m0='out'}}catch(e){}
+const Q=new URLSearchParams(location.search),q=Q.get('lang');L=q==='es'||q==='en'?q:(navigator.language||'').startsWith('es')?'es':'en';setMode(Q.get('mode')==='outdoor'?'out':m0);
+}
+</script>
+</body>
+</html>
