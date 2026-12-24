@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSHA Rate Calculator (TRIR and DART)</title>
+<meta name="claude:search" content="An OSHA incidence rate calculator. The user enters Form 300A case totals and hours worked for one to three years and gets the TRIR and DART rate, the formula worked out, and bars comparing them with BLS averages for Puerto Rico or the United States by industry. English and Spanish. Similar to a TRIR calculator or OSHA recordable rate calculator.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#1d2a33,#e6edf1);--mut:light-dark(#4b5b66,#9fb0ba);--pan:light-dark(#f3f7f9,#17242b);--ln:light-dark(#d5dde2,#2c3d46);--acc:light-dark(#1f6f8b,#5fb3d1);--btn:#1f6f8b;--ref:light-dark(#8a9aa5,#7d909c);--bad:light-dark(#b03325,#f08c7e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 24px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+header>div:first-child{flex:1 1 420px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:.4rem 0}
+.note{color:var(--mut);font-size:14px;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;margin-top:16px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:block;margin:.6rem 0 .2rem}
+input,select{width:100%;font:inherit;font-size:16px;padding:.5rem;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input[aria-invalid=true]{border-color:var(--bad)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:end}
+.year{border-top:1px solid var(--ln);margin-top:14px;padding-top:4px}
+.year:first-child{border-top:0;margin-top:0}
+.seg{display:inline-flex;border:1px solid var(--acc);border-radius:6px;overflow:hidden}
+button{font:inherit;min-height:44px;padding:.5rem 1rem;border-radius:6px;border:1px solid var(--btn);background:var(--btn);color:#fff;cursor:pointer;margin:.6rem .4rem 0 0}
+button.sec{background:transparent;color:var(--acc);border-color:var(--acc)}
+.seg button{margin:0;border:0;border-radius:0;background:transparent;color:var(--acc)}
+.seg button[aria-pressed=true]{background:var(--btn);color:#fff}
+:is(button,input,select,summary,a):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.rate{background:var(--btn);color:#fff;border-radius:10px;padding:14px 16px}
+.rate b{font-size:clamp(34px,6vw,48px);display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.rate span{font-size:14px;display:block}
+.eq{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--acc);min-width:2px}
+.bar i.r{background:var(--ref)}
+.bar span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+h3{font-size:15px;margin:12px 0 2px}
+.warn{color:var(--bad);font-size:14px;font-weight:600}
+ul{padding-left:1.2em;margin:.4rem 0}li{margin:.3rem 0;font-size:15px}
+summary{cursor:pointer;font-weight:600;font-size:15px;padding:.5rem 0}
+a{color:var(--acc)}
+[hidden]{display:none!important}
+@media print{.grid{display:block}button,.seg,#pehs-feedback,#est{display:none!important}.rate{color:#000;background:none;border:2px solid #1f6f8b}.bar i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div>
+  <h1 data-t="title"></h1>
+  <p class="note" data-t="intro"></p>
+ </div>
+ <div class="seg" role="group" aria-label="Language / Idioma"><button type="button" id="lang-en" lang="en">English</button><button type="button" id="lang-es" lang="es">Español</button></div>
+</header>
+
+<div class="grid">
+<section>
+ <div class="pan">
+  <h2 data-t="h-data"></h2>
+  <p class="note" data-t="n-data"></p>
+  <div id="years"></div>
+  <button type="button" class="sec" id="add" data-t="b-add"></button><button type="button" class="sec" id="clear" data-t="b-clear"></button>
+  <p class="note" data-t="n-years"></p>
+ </div>
+ <details class="pan" id="est">
+  <summary data-t="h-est"></summary>
+  <p class="note" data-t="n-est"></p>
+  <div class="row">
+   <div><label for="e-n" data-t="l-en"></label><input id="e-n" type="number" min="0" step="any" inputmode="decimal"></div>
+   <div><label for="e-h" data-t="l-eh"></label><input id="e-h" type="number" min="0" step="any" inputmode="decimal"></div>
+   <div><label for="e-o" data-t="l-eo"></label><input id="e-o" type="number" min="0" step="any" inputmode="decimal"></div>
+   <div><label for="e-y" data-t="l-ey"></label><select id="e-y"></select></div>
+  </div>
+  <p id="e-out" aria-live="polite"></p>
+  <button type="button" id="e-use" data-t="b-use" disabled></button>
+ </details>
+</section>
+
+<section>
+ <div id="out" aria-live="polite"></div>
+ <div class="pan">
+  <h2 data-t="h-cmp"></h2>
+  <label for="ref" data-t="l-ref"></label>
+  <select id="ref"></select>
+  <div id="cmp"></div>
+ </div>
+ <button type="button" id="copy" data-t="b-copy"></button><button type="button" class="sec" id="print" data-t="b-print"></button>
+</section>
+</div>
+
+<div class="pan" style="margin-top:20px">
+ <h2 data-t="h-lim"></h2>
+ <ul id="lim"></ul>
+ <h2 data-t="h-src" style="margin-top:14px"></h2>
+ <ul>
+  <li><a href="https://www.osha.gov/sites/default/files/OSHA-RK-Forms-Package.pdf" data-t="s1"></a></li>
+  <li><a href="https://www.bls.gov/iif/overview/compute-nonfatal-incidence-rates.htm" data-t="s2"></a></li>
+  <li><a href="https://www.osha.gov/laws-regs/standardinterpretations/2016-08-23" data-t="s3"></a></li>
+  <li><a href="https://www.bls.gov/regions/northeast/news-release/2026/workplaceinjuriesandillnesses_puertorico_20261211.htm" data-t="s4"></a></li>
+  <li><a href="https://www.bls.gov/iif/nonfatal-injuries-and-illnesses-tables/table-1-injury-and-illness-rates-by-industry-2025-national.xlsx" data-t="s5"></a></li>
+ </ul>
+ <p><a id="quote" href="https://preventehspr.com/request-a-quote/" data-t="cta"></a></p>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const T={
+en:{title:'OSHA rate calculator: TRIR and DART',
+intro:'Turn the totals on your OSHA Form 300A into your incidence rates and compare them with official averages. Your data stays in this browser.',
+'h-data':'Your Form 300A totals','n-data':'The starting numbers are an example. Replace them with yours. Enter number of cases, not number of days.',
+year:'Year',G:'Deaths (column G)',H:'Cases with days away (H)',I:'Cases with transfer or restriction (I)',J:'Other recordable cases (J)',hrs:'Total hours worked by all employees',
+'b-add':'Add another year','b-clear':'Clear','n-years':'Use up to 3 years. OSHA suggests combining three years to smooth out unusual ones, especially in small companies.',remove:'Remove this year',
+'h-est':"Don't have total hours? Estimate them",'n-est':'Use hours actually worked. Leave out vacation, sick leave and holidays, even when paid. Include overtime and temporary workers you supervise day to day.',
+'l-en':'Full-time employees','l-eh':'Hours each one worked in the year','l-eo':'Overtime, part-time and temporary hours','l-ey':'Use for year','b-use':'Use this estimate',
+estout:h=>`Estimate: ${h} hours`,
+trir:'TRIR',dart:'DART rate',trirn:'recordable cases per 100 full-time workers',dartn:'cases with days away, restriction or transfer, per 100 full-time workers',
+howto:'How it was calculated',cases:'cases',hours:'hours',
+fatal:x=>`Deaths are not in this TRIR, because the BLS averages cover nonfatal cases only. Counting them, your rate would be ${x}.`,
+one:x=>`One more recordable case would raise your TRIR by ${x}.`,
+small:'With so few hours, a single case moves the rate a lot. Look at several years before drawing conclusions.',
+need:'Enter the cases and the hours worked for each year to see your rates.',
+badn:'Check the highlighted fields: cases must be whole numbers from 0 up, and hours must be more than 0.',
+dup:'Two entries have the same year. Check that you are not counting it twice.',
+many:'There are more cases than full-time workers. Check the hours you entered.',
+'h-cmp':'Compare with official averages','l-ref':'Area and industry',you:'Your company',avg:'Average',
+cmp:(n,w,a)=>`Your ${n} is ${w} the average of ${a}.`,above:'above',below:'below',same:'the same as',
+pr:'Puerto Rico, 2025',us:'United States, 2025',
+nocmp:'Your rates will appear here next to the average.',
+refnote:p=>p?'BLS, private industry in Puerto Rico, 2025. BLS did not publish a 2025 rate for manufacturing in Puerto Rico, so for that industry use the United States list.':'BLS, United States, 2025. Each industry is private; state and local government is listed separately.',
+'b-copy':'Copy summary',copied:'Copied','cfail':'Could not copy','b-print':'Print or save as PDF',
+'h-lim':'Limits of this tool',lim:['It does not decide whether a case is recordable. That depends on 29 CFR 1904 and, in Puerto Rico, on PR OSHA.','It does not replace Forms 300, 300A or 301, and it does not submit anything to OSHA.','Rates look at past injuries. A low rate does not prove that a workplace is safe.','Averages cover broad industries. Your specific NAICS code may have a different rate.'],
+'h-src':'Sources',s1:'OSHA: recordkeeping forms package, incidence rate worksheet',s2:'BLS: how to compute a firm’s incidence rate',s3:'OSHA: letter on incidence rates in small companies (August 23, 2016)',s4:'BLS: workplace injuries and illnesses in Puerto Rico, 2025',s5:'BLS: Table 1, rates by industry, United States, 2025 (Excel)',
+cta:'Ask Prevent EHS for help with your safety program',quote:'https://preventehspr.com/request-a-quote/'},
+es:{title:'Calculadora de tasas OSHA: TRIR y DART',
+intro:'Convierte los totales de tu Formulario 300A de OSHA en tus tasas de incidencia y compáralas con promedios oficiales. Tus datos se quedan en este navegador.',
+'h-data':'Totales de tu Formulario 300A','n-data':'Los números iniciales son un ejemplo. Cámbialos por los tuyos. Entra cantidad de casos, no de días.',
+year:'Año',G:'Muertes (columna G)',H:'Casos con días fuera (H)',I:'Casos con transferencia o restricción (I)',J:'Otros casos registrables (J)',hrs:'Total de horas trabajadas por todos los empleados',
+'b-add':'Añadir otro año','b-clear':'Borrar','n-years':'Usa hasta 3 años. OSHA sugiere combinar tres años para suavizar los que fueron fuera de lo común, sobre todo en empresas pequeñas.',remove:'Quitar este año',
+'h-est':'¿No tienes el total de horas? Estímalo','n-est':'Usa las horas realmente trabajadas. No incluyas vacaciones, enfermedad ni feriados, aunque sean pagados. Incluye horas extra y empleados temporeros que supervisas día a día.',
+'l-en':'Empleados a tiempo completo','l-eh':'Horas que trabajó cada uno en el año','l-eo':'Horas extra, a tiempo parcial y de temporeros','l-ey':'Usar para el año','b-use':'Usar este estimado',
+estout:h=>`Estimado: ${h} horas`,
+trir:'TRIR',dart:'Tasa DART',trirn:'casos registrables por cada 100 empleados a tiempo completo',dartn:'casos con días fuera, restricción o transferencia, por cada 100 empleados a tiempo completo',
+howto:'Cómo se calculó',cases:'casos',hours:'horas',
+fatal:x=>`Las muertes no están en esta TRIR, porque los promedios de BLS solo cubren casos no fatales. Al contarlas, tu tasa sería ${x}.`,
+one:x=>`Un caso registrable más subiría tu TRIR en ${x}.`,
+small:'Con tan pocas horas, un solo caso mueve mucho la tasa. Mira varios años antes de sacar conclusiones.',
+need:'Entra los casos y las horas trabajadas de cada año para ver tus tasas.',
+badn:'Revisa los campos marcados: los casos deben ser números enteros desde 0 y las horas deben ser más de 0.',
+dup:'Hay dos entradas con el mismo año. Verifica que no lo estés contando dos veces.',
+many:'Hay más casos que empleados a tiempo completo. Verifica las horas que entraste.',
+'h-cmp':'Compara con promedios oficiales','l-ref':'Área e industria',you:'Tu empresa',avg:'Promedio',
+cmp:(n,w,a)=>`Tu ${n.replace('Tasa','tasa')} está ${w} promedio de ${a}.`,above:'por encima del',below:'por debajo del',same:'igual al',
+pr:'Puerto Rico, 2025',us:'Estados Unidos, 2025',
+nocmp:'Tus tasas aparecerán aquí junto al promedio.',
+refnote:p=>p?'BLS, industria privada en Puerto Rico, 2025. BLS no publicó la tasa de 2025 para manufactura en Puerto Rico; para esa industria usa la lista de Estados Unidos.':'BLS, Estados Unidos, 2025. Cada industria es privada; el gobierno estatal y local aparece aparte.',
+'b-copy':'Copiar resumen',copied:'Copiado','cfail':'No se pudo copiar','b-print':'Imprimir o guardar en PDF',
+'h-lim':'Límites de esta herramienta',lim:['No decide si un caso es registrable. Eso depende de 29 CFR 1904 y, en Puerto Rico, de PR OSHA.','No sustituye los Formularios 300, 300A ni 301, y no envía nada a OSHA.','Las tasas miran lesiones pasadas. Una tasa baja no prueba que un lugar de trabajo sea seguro.','Los promedios cubren industrias amplias. Tu código NAICS específico puede tener otra tasa.'],
+'h-src':'Fuentes',s1:'OSHA: paquete de formularios de registro, hoja para calcular tasas (en inglés)',s2:'BLS: cómo calcular la tasa de incidencia de una empresa (en inglés)',s3:'OSHA: carta sobre tasas de incidencia en empresas pequeñas, 23 de agosto de 2016 (en inglés)',s4:'BLS: lesiones y enfermedades ocupacionales en Puerto Rico, 2025 (en inglés)',s5:'BLS: Tabla 1, tasas por industria, Estados Unidos, 2025 (Excel, en inglés)',
+cta:'Pide ayuda a Prevent EHS con tu programa de seguridad',quote:'https://preventehspr.com/es/solicitar-cotizacion/'}
+};
+// [English, Spanish, TRC rate, DART rate] per 100 full-time equivalent workers, from the BLS tables linked in Sources
+const REF={
+pr:[['All private industry','Toda la industria privada',2.8,2.0],['Natural resources and mining','Recursos naturales y minería',2.1,1.8],['Construction','Construcción',1.7,1.4],['Trade, transportation and utilities','Comercio, transportación y utilidades',2.9,2.5],['Information','Información',1.9,1.4],['Financial activities','Actividades financieras',2.0,1.2],['Professional and business services','Servicios profesionales y empresariales',1.4,1.0],['Education and health services','Servicios educativos y de salud',3.4,1.8],['Leisure and hospitality','Recreación y hospitalidad',6.1,4.5]],
+us:[['All private industry','Toda la industria privada',2.3,1.3],['Agriculture, forestry, fishing and hunting','Agricultura, silvicultura, pesca y caza',3.9,2.6],['Mining, quarrying, oil and gas','Minería, canteras, petróleo y gas',1.1,0.8],['Utilities','Utilidades',1.7,1.1],['Construction','Construcción',2.0,1.2],['Manufacturing','Manufactura',2.5,1.6],['Wholesale trade','Comercio al por mayor',2.2,1.5],['Retail trade','Comercio al detal',2.8,1.7],['Transportation and warehousing','Transportación y almacenamiento',4.4,3.6],['Information','Información',0.8,0.5],['Finance and insurance','Finanzas y seguros',0.3,0.1],['Real estate, rental and leasing','Bienes raíces y alquiler',2.0,1.3],['Professional, scientific and technical services','Servicios profesionales, científicos y técnicos',0.7,0.3],['Management of companies','Administración de empresas',0.5,0.2],['Administrative, support and waste services','Servicios administrativos, de apoyo y desperdicios',1.7,1.1],['Educational services','Servicios educativos',1.8,0.8],['Health care and social assistance','Salud y asistencia social',3.2,1.4],['Arts, entertainment and recreation','Arte, entretenimiento y recreación',3.7,1.9],['Accommodation and food services','Alojamiento y servicios de comida',2.7,1.3],['Other services','Otros servicios',1.8,1.0],['State and local government','Gobierno estatal y local',4.2,2.0]]};
+const F=['y','G','H','I','J','hrs'],KEY='peh-rates-v1';
+const example=()=>[{y:'2026',G:'0',H:'2',I:'1',J:'2',hrs:'240000'}];
+let lang='en',rows=example(),ref='pr0',summary='';
+const t=k=>T[lang][k];
+const fmt=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const rate=(n,h)=>n*200000/h;
+const r1=x=>Math.round((x+1e-9)*10)/10;
+
+function drawRows(){
+  $('years').innerHTML=rows.map((r,i)=>`<div class="year"><div class="row">${F.map(k=>{const id=`${k}-${i}`;return `<div${k==='hrs'?' style="grid-column:1/-1"':''}><label for="${id}">${k==='y'?t('year'):t(k)}</label><input id="${id}" data-i="${i}" data-k="${k}" type="number" min="0" step="${k==='hrs'?'any':1}" inputmode="${k==='hrs'?'decimal':'numeric'}"></div>`}).join('')}</div>${rows.length>1?`<button type="button" class="sec" data-rm="${i}">${t('remove')}${r.y?` (${parseInt(r.y)||''})`:''}</button>`:''}</div>`).join('');
+  rows.forEach((r,i)=>F.forEach(k=>$(`${k}-${i}`).value=r[k]));
+  $('add').hidden=rows.length>=3;
+  drawEstYears();
+}
+function drawEstYears(){const v=$('e-y').value;$('e-y').innerHTML=rows.map((r,i)=>`<option value="${i}">${parseInt(r.y)||i+1}</option>`).join('');if(v&&v<rows.length)$('e-y').value=v}
+function drawRef(){
+  $('ref').innerHTML=['pr','us'].map(a=>`<optgroup label="${t(a)}">${REF[a].map((x,i)=>`<option value="${a}${i}">${x[lang==='es'?1:0]} (${t(a)})</option>`).join('')}</optgroup>`).join('');
+  $('ref').value=ref;
+}
+function calc(){
+  save();
+  const s={G:0,H:0,I:0,J:0,hrs:0};let bad=false,empty=false;
+  rows.forEach((r,i)=>F.slice(1).forEach(k=>{
+    const el=$(`${k}-${i}`),blank=r[k]===''&&!el.validity.badInput,v=Number(r[k]);
+    const wrong=el.validity.badInput||(!blank&&(!Number.isFinite(v)||v<0||(k==='hrs'?v<=0:!Number.isInteger(v))));
+    el.setAttribute('aria-invalid',wrong);
+    if(wrong)bad=true;else if(blank){if(k!=='G')empty=true}else s[k]+=v;
+  }));
+  const area=ref.slice(0,2),b=REF[area][+ref.slice(2)],name=b[lang==='es'?1:0];
+  $('copy').disabled=bad||empty;
+  if(bad||empty){
+    summary='';
+    $('out').innerHTML=`<div class="pan"><p class="${bad?'warn':''}">${t(bad?'badn':'need')}</p></div>`;
+    $('cmp').innerHTML=`<p class="note">${t('nocmp')}</p><p class="note">${t('refnote')(area==='pr')}</p>`;
+    return;
+  }
+  const n=s.H+s.I+s.J,m=s.H+s.I,tr=rate(n,s.hrs),da=rate(m,s.hrs);
+  const ys=rows.map(r=>r.y).filter(Boolean),warn=[];
+  if(new Set(ys).size<ys.length)warn.push(t('dup'));
+  if(n+s.G>s.hrs/2000&&n+s.G>1)warn.push(t('many'));
+  $('out').innerHTML=`<div class="rates"><div class="rate"><span>${t('trir')}</span><b>${fmt(tr,2)}</b><span>${t('trirn')}</span></div><div class="rate"><span>${t('dart')}</span><b>${fmt(da,2)}</b><span>${t('dartn')}</span></div></div>
+<div class="pan"><h2>${t('howto')}</h2>
+<p class="eq">TRIR = (H ${s.H} + I ${s.I} + J ${s.J}) × 200,000 ÷ ${fmt(s.hrs)} ${t('hours')} = ${fmt(tr,2)}</p>
+<p class="eq">DART = (H ${s.H} + I ${s.I}) × 200,000 ÷ ${fmt(s.hrs)} ${t('hours')} = ${fmt(da,2)}</p>
+${s.G?`<p>${t('fatal')(fmt(rate(n+s.G,s.hrs),2))}</p>`:''}
+<p>${t('one')(fmt(rate(1,s.hrs),2))}${s.hrs<200000?' '+t('small'):''}</p>
+${warn.map(w=>`<p class="warn">${w}</p>`).join('')}</div>`;
+  const top=Math.max(tr,da,b[2],b[3])||1;
+  const word=(x,a)=>t(r1(x)>a?'above':r1(x)<a?'below':'same');
+  const block=(k,x,a)=>`<h3>${t(k)}</h3><div class="bar"><span>${t('you')}</span><div><i style="width:${100*x/top}%"></i></div><span>${fmt(r1(x),1)}</span></div><div class="bar"><span>${t('avg')}</span><div><i class="r" style="width:${100*a/top}%"></i></div><span>${fmt(a,1)}</span></div><p class="note">${t('cmp')(t(k),word(x,a),fmt(a,1))}</p>`;
+  $('cmp').innerHTML=block('trir',tr,b[2])+block('dart',da,b[3])+`<p class="note">${t('refnote')(area==='pr')}</p>`;
+  summary=`${t('title')}${ys.length?` (${ys.join(', ')})`:''}\nTRIR = (${s.H} + ${s.I} + ${s.J}) × 200,000 ÷ ${fmt(s.hrs)} = ${fmt(tr,2)}\nDART = (${s.H} + ${s.I}) × 200,000 ÷ ${fmt(s.hrs)} = ${fmt(da,2)}\n${t('avg')} BLS, ${name}, ${t(area)}: TRIR ${fmt(b[2],1)}, DART ${fmt(b[3],1)}`;
+}
+function est(){
+  const v=id=>Number($(id).value)||0,h=v('e-n')*v('e-h')+v('e-o');
+  const ok=h>0&&['e-n','e-h','e-o'].every(i=>v(i)>=0);
+  $('e-out').textContent=ok?t('estout')(fmt(h)):'';$('e-use').disabled=!ok;
+  return Math.round(h);
+}
+function applyLang(){
+  document.documentElement.lang=lang;document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('lang-en').setAttribute('aria-pressed',lang==='en');$('lang-es').setAttribute('aria-pressed',lang==='es');
+  $('lim').innerHTML=t('lim').map(x=>`<li>${x}</li>`).join('');
+  $('quote').href=t('quote');
+  drawRows();drawRef();est();calc();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({lang,rows,ref}))}catch(e){}}
+try{if(/^es/i.test(navigator.language))lang='es';
+  const s=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(s){lang=s.lang==='es'?'es':'en';
+    if(Array.isArray(s.rows)&&s.rows.length&&s.rows.length<=3)rows=s.rows.map(r=>Object.fromEntries(F.map(k=>[k,String(r[k]??'')])));
+    if(/^(pr|us)\d+$/.test(s.ref)&&REF[s.ref.slice(0,2)][+s.ref.slice(2)])ref=s.ref}
+}catch(e){}
+try{const q=new URLSearchParams(location.search).get('lang');if(q==='es'||q==='en')lang=q}catch(e){}
+$('years').addEventListener('input',e=>{const d=e.target.dataset;if(d.k){rows[d.i][d.k]=e.target.value;if(d.k==='y')drawEstYears();calc()}});
+$('years').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!==undefined){rows.splice(+i,1);drawRows();calc();$('add').focus()}});
+$('add').addEventListener('click',()=>{const y=Math.min(...rows.map(r=>parseInt(r.y)).filter(Boolean));rows.push({y:Number.isFinite(y)?String(y-1):'',G:'',H:'',I:'',J:'',hrs:''});drawRows();calc();$(`H-${rows.length-1}`).focus()});
+$('clear').addEventListener('click',()=>{rows=[{y:'',G:'',H:'',I:'',J:'',hrs:''}];drawRows();calc();$('y-0').focus()});
+$('ref').addEventListener('change',e=>{ref=e.target.value;calc()});
+['e-n','e-h','e-o'].forEach(i=>$(i).addEventListener('input',est));
+$('e-use').addEventListener('click',()=>{const i=+$('e-y').value;rows[i].hrs=String(est());drawRows();calc();$(`hrs-${i}`).focus()});
+$('lang-en').addEventListener('click',()=>{lang='en';applyLang()});
+$('lang-es').addEventListener('click',()=>{lang='es';applyLang()});
+$('print').hidden=self!==top; // printing is blocked inside a framed preview
+$('print').addEventListener('click',()=>window.print());
+$('copy').addEventListener('click',()=>{const b=$('copy'),done=k=>{b.textContent=t(k);setTimeout(()=>b.textContent=t('b-copy'),1500)};try{navigator.clipboard.writeText(summary).then(()=>done('copied'),()=>done('cfail'))}catch(e){done('cfail')}});
+applyLang();
+}
+</script>
+<aside id="pehs-feedback" style="max-width:1100px;margin:24px auto 16px;padding:12px 16px;border:1px dashed #8fa3ad;border-radius:10px;font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20OSHA%20Rate%20Calculator">preventehs@gmail.com</a></aside>
+</body>
+</html>
