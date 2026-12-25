@@ -46,7 +46,7 @@ button.sec{background:transparent;color:var(--acc);border-color:var(--acc)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}
-thead th{font-size:14px;vertical-align:bottom}tbody th{font-weight:400}
+thead th{font-size:14px;vertical-align:bottom}tbody th{font-weight:400}tr.on>*{font-weight:700}
 td small{display:block;color:var(--mut);font-size:13px}
 .plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:620px){.plots{grid-template-columns:minmax(0,1fr)}.dc{gap:8px 8px;font-size:13px}table{font-size:14px}}
@@ -109,6 +109,7 @@ a{color:var(--acc);overflow-wrap:anywhere}
 <5
 22</textarea>
   <p class="note" data-t="n-data"></p>
+  <label for="model" data-t="l-model"></label><select id="model"><option value="bayes"></option><option value="trad"></option></select>
   <button id="pdf" type="button" data-t="pdf"></button><button id="copy" class="sec" type="button" data-t="copy"></button><button id="pub" class="sec" type="button" data-t="pub"></button><button id="clear" class="sec" type="button" data-t="clear"></button>
   <p class="note" id="pdfmsg" role="status"></p>
   <details><summary data-t="h-adv"></summary>
@@ -142,7 +143,9 @@ function qnorm(p){return bis(z=>phi(z)-p,-9,9)}
 function wgrid(n){const v=n-1,sd=1/Math.sqrt(2*v),a=Math.max(0,1-9*sd),b=1+9*sd,N=800,h=(b-a)/N,W=[];let s=0;
   for(let i=0;i<N;i++){const w=a+(i+.5)*h,d=Math.exp((v-1)*Math.log(w)-v*w*w/2+v/2);W.push([w,d]);s+=d}
   for(const x of W)x[1]/=s;return W}
-function kExact(n){const W=wgrid(n),r=Math.sqrt(n);return bis(K=>W.reduce((s,[w,d])=>s+d*phi(r*(K*w-Z95)),0)-.95,0,60)}
+// Confidence that the true 95th percentile is below m+K*s (noncentral t); kExact inverts it
+function p95Conf(n,K){const r=Math.sqrt(n);return wgrid(n).reduce((s,[w,d])=>s+d*phi(r*(K*w-Z95)),0)}
+function kExact(n,g=.95){const W=wgrid(n),r=Math.sqrt(n);return bis(K=>W.reduce((s,[w,d])=>s+d*phi(r*(K*w-Z95)),0)-g,-60,60)}
 // Confidence limit of the exceedance fraction from k=(ln OEL-mean)/s
 function efLimit(n,k,p){const W=wgrid(n),r=Math.sqrt(n);return 1-phi(bis(z=>W.reduce((s,[w,d])=>s+d*phi(r*(z-k*w)),0)-p,-40,40))}
 // Land's exact confidence limit for the lognormal mean, from the conditional distribution of the log mean
@@ -177,8 +180,8 @@ function classic(d,oel){
   const n=d.length,x=d.map(o=>o.nd?o.v/Math.SQRT2:o.v),r={n,nd:d.filter(o=>o.nd).length,x};if(n<2)return r;
   const y=x.map(Math.log),m=y.reduce((a,b)=>a+b,0)/n,s=Math.sqrt(y.reduce((a,b)=>a+(b-m)**2,0)/(n-1));
   if(!(s>1e-9)||n-r.nd<2)return r;
-  Object.assign(r,{ok:true,m,s,gm:Math.exp(m),gsd:Math.exp(s),x95:Math.exp(m+Z95*s),utl:Math.exp(m+kExact(n)*s),am:mvue(n,m,s),amL:land(n,m,s,.95),amU:land(n,m,s,.05),swL:sw(y),swN:sw(x)});
-  if(oel>0){const k=(Math.log(oel)-m)/s;r.ef=1-phi(k);r.efL=efLimit(n,k,.95);r.efU=efLimit(n,k,.05);r.cat=catOf(r.x95/oel)}
+  Object.assign(r,{ok:true,m,s,gm:Math.exp(m),gsd:Math.exp(s),x95:Math.exp(m+Z95*s),utl:Math.exp(m+kExact(n)*s),utl70:Math.exp(m+kExact(n,.7)*s),am:mvue(n,m,s),amL:land(n,m,s,.95),amU:land(n,m,s,.05),swL:sw(y),swN:sw(x)});
+  if(oel>0){const k=(Math.log(oel)-m)/s;r.ef=1-phi(k);r.efL=efLimit(n,k,.95);r.efU=efLimit(n,k,.05);r.cat=catOf(r.x95/oel);r.conf=p95Conf(n,k)}
   return r}
 const CUT=[.01,.1,.5,1],LCUT=CUT.map(Math.log);
 function catOf(q){return q<=.01?0:q<=.1?1:q<=.5?2:q<=1?3:4}
@@ -212,7 +215,7 @@ function bayes(sets,oel,b,pi=[1,1,1,1,1]){
   for(const k of['gm','x95','am'])r[k]=[.05,.5,.95].map(p=>Math.exp(qt(k,p))*oel);
   r.gsd=[.05,.5,.95].map(p=>Math.exp(qt('gsd',p)));r.ef=[.95,.5,.05].map(p=>1-phi(qt('z',p)));
   return r}
-return{phi,qnorm,kExact,efLimit,land,mvue,sw,parse,classic,bayes,catOf}})();
+return{phi,qnorm,kExact,p95Conf,efLimit,land,mvue,sw,parse,classic,bayes,catOf}})();
 if(typeof module!=='undefined')module.exports=Core;
 </script>
 <script>
@@ -230,7 +233,9 @@ copy:'Copy summary',pdf:'Download PDF',pwait:'Preparing the PDF…',pok:'PDF rea
 'l-gl':'Lowest GM (% of OEL)','l-gu':'Highest GM (% of OEL)','l-dl':'Lowest GSD','l-du':'Highest GSD',reset:'Restore range',
 names:['Negligible','Highly controlled','Well controlled','Controlled','Poorly controlled'],lim:['up to 1% of OEL','1 to 10%','10 to 50%','50 to 100%','over 100%'],
 most:'Most likely category',prob:p=>`${p} probability`,
-rej:p=>`The probability that the 95th percentile exceeds the OEL is ${p}. That is under 5%, so you can rule out Category 4 with 95% confidence.`,nrej:p=>`The probability that the 95th percentile exceeds the OEL is ${p}. That is 5% or more, so Category 4 cannot be ruled out with 95% confidence.`,
+cf:(p,l)=>`Confidence that the 95th percentile is below the OEL: ${p}. `+['It does not reach the 70% minimum in the AIHA guideline, so the exposure cannot be judged acceptable yet.','It meets the 70% minimum in the AIHA guideline but not 95%. For Categories 2 and 3 the guideline continues monitoring to raise the confidence to 95%.','It meets both the 70% and the 95% levels in the AIHA guideline.'][l],
+'l-model':'Model for the decision',mb:'Bayesian, with the prior chosen above',mt:'Traditional, with confidence limits',est:'Category of the estimated 95th percentile',mused:'Model used',
+ct:'Is the 95th percentile below the OEL?',cth:['Model','Confidence','70%','95%'],met:'Met',nmet:'Not met',ctn:(a,b,u)=>`Traditional: the 70% level is met when the 95%/70% UTL (${a} ${u}) is below the OEL, and the 95% level when the 95%/95% UTL (${b} ${u}) is.`,ctb:'Bayesian: the confidence is the final probability of Categories 0 to 3.',
 only:'There are no new results, so this shows only what you knew before.',
 dc:'Probability of each category',dcn:'Category of the true 95th percentile. The final result combines the other two columns.',c1:'Before (prior)',c2:'Data only',c3:'Final',
 conf:'Your prior and the new data point to different categories. Check whether the process changed or the first judgment was off before you rely on the final result.',
@@ -250,6 +255,7 @@ meth:()=>`<ul>
 <li><b>Earlier data.</b> They enter through their own likelihood, raised to the chosen weight (a “power prior”). The 50% default is a starting point, not a published value for industrial hygiene.</li>
 <li><b>Judgment presets.</b> For Category 2 they are the low and high certainty examples in the AIHA chapter. For the other categories they are our adaptation of that shape.</li>
 <li><b>Traditional statistics.</b> Exact tolerance factor (noncentral t) for the UTL, exact limits for the exceedance fraction, MVUE and Land’s exact limits for the arithmetic mean, and Shapiro-Wilk W test. The UTL can differ slightly from SEG Exposure Statistics, which uses an approximate factor.</li>
+<li><b>70% and 95% levels.</b> They come from the AIHA good practice guideline, which judges an exposure acceptable when there is at least 70% confidence that the 95th percentile is below the OEL. Applying the same levels to the Bayesian probability is our reading of the guideline.</li>
 <li><b>Checked against published examples.</b> Data 0.20, 0.05 and 0.10 ppm with an OEL of 1 ppm: Category 2 at 66.0%, 3 at 22.9% and 4 at 10.9%, as in Hewett et al. Data 0.09, 0.13 and 0.34 ppm: 41.3%, 35.0% and 23.8%, as in the AIHA chapter.</li>
 <li><b>Limits.</b> The model assumes independent samples that represent the group. It does not separate variation between workers. It supports a qualified industrial hygienist’s decision and does not replace it.</li></ul>`,
 refs:'References',exl:'Expostats, a free Bayesian toolkit from the Université de Montréal and collaborators',exn:'For analysis by worker, or to compare groups, use Expostats. Its results differ somewhat from these because it uses another prior.',exh:'Want to go further?'},
@@ -263,7 +269,9 @@ copy:'Copiar resumen',pdf:'Descargar PDF',pwait:'Preparando el PDF…',pok:'PDF 
 'l-gl':'GM mínima (% del OEL)','l-gu':'GM máxima (% del OEL)','l-dl':'GSD mínima','l-du':'GSD máxima',reset:'Restaurar rango',
 names:['Insignificante','Muy controlada','Bien controlada','Controlada','Mal controlada'],lim:['hasta 1% del OEL','1 a 10%','10 a 50%','50 a 100%','más de 100%'],
 most:'Categoría más probable',prob:p=>`${p} de probabilidad`,
-rej:p=>`La probabilidad de que el percentil 95 exceda el OEL es ${p}. Es menos de 5%, así que puede descartar la Categoría 4 con 95% de confianza.`,nrej:p=>`La probabilidad de que el percentil 95 exceda el OEL es ${p}. Es 5% o más, así que no puede descartar la Categoría 4 con 95% de confianza.`,
+cf:(p,l)=>`Confianza de que el percentil 95 está bajo el OEL: ${p}. `+['No llega al mínimo de 70% de la guía de AIHA, así que todavía no se puede juzgar aceptable la exposición.','Cumple el mínimo de 70% de la guía de AIHA, pero no el 95%. Para las categorías 2 y 3, la guía sigue con el monitoreo para subir la confianza a 95%.','Cumple los niveles de 70% y 95% de la guía de AIHA.'][l],
+'l-model':'Modelo para la decisión',mb:'Bayesiano, con el prior escogido arriba',mt:'Tradicional, con límites de confianza',est:'Categoría del percentil 95 estimado',mused:'Modelo usado',
+ct:'¿Está el percentil 95 bajo el OEL?',cth:['Modelo','Confianza','70%','95%'],met:'Cumple',nmet:'No cumple',ctn:(a,b,u)=>`Tradicional: cumple el 70% cuando el UTL 95%/70% (${a} ${u}) está bajo el OEL, y el 95% cuando lo está el UTL 95%/95% (${b} ${u}).`,ctb:'Bayesiana: la confianza es la probabilidad final de las categorías 0 a 3.',
 only:'No hay resultados nuevos, así que esto muestra solo lo que sabía antes.',
 dc:'Probabilidad de cada categoría',dcn:'Categoría del percentil 95 verdadero. El resultado final combina las otras dos columnas.',c1:'Antes (prior)',c2:'Solo datos',c3:'Final',
 conf:'Su prior y los datos nuevos apuntan a categorías distintas. Verifique si el proceso cambió o si el juicio inicial estaba errado antes de confiar en el resultado final.',
@@ -283,16 +291,18 @@ meth:()=>`<ul>
 <li><b>Datos anteriores.</b> Entran con su propia verosimilitud, elevada al peso escogido (“power prior”). El 50% inicial es un punto de partida, no un valor publicado para higiene industrial.</li>
 <li><b>Valores sugeridos para el juicio.</b> Para la Categoría 2 son los ejemplos de certeza baja y alta del capítulo de AIHA. Para las demás categorías son nuestra adaptación de esa forma.</li>
 <li><b>Estadística tradicional.</b> Factor de tolerancia exacto (t no central) para el UTL, límites exactos para la fracción de excedencia, MVUE y límites exactos de Land para la media aritmética, y prueba W de Shapiro-Wilk. El UTL puede diferir un poco de SEG Exposure Statistics, que usa un factor aproximado.</li>
+<li><b>Niveles de 70% y 95%.</b> Vienen de la guía de buenas prácticas de AIHA, que juzga aceptable una exposición cuando hay al menos 70% de confianza de que el percentil 95 está bajo el OEL. Aplicar los mismos niveles a la probabilidad bayesiana es nuestra lectura de la guía.</li>
 <li><b>Verificado con ejemplos publicados.</b> Datos 0.20, 0.05 y 0.10 ppm con OEL de 1 ppm: Categoría 2 con 66.0%, 3 con 22.9% y 4 con 10.9%, igual que Hewett et al. Datos 0.09, 0.13 y 0.34 ppm: 41.3%, 35.0% y 23.8%, igual que el capítulo de AIHA.</li>
 <li><b>Límites.</b> El modelo supone muestras independientes que representan al grupo. No separa la variación entre trabajadores. Apoya la decisión de un higienista industrial cualificado y no la sustituye.</li></ul>`,
 refs:'Referencias',exl:'Expostats, herramientas bayesianas gratuitas de la Université de Montréal y colaboradores',exn:'Para analizar por trabajador o comparar grupos, use Expostats. Sus resultados difieren algo de estos porque usa otro prior.',exh:'¿Quiere profundizar?'}};
 const REFS=[
+ `AIHA Guideline Foundation. <i>Principles of Good Practice: Exposure Assessment Strategies</i>, Section 2, version 5. October 1, 2024. ${LK('https://aiha-assets.sfo2.digitaloceanspaces.com/AIHA/resources/Get-Involved/Pages-from-AIHA-Guideline-Foundation-Principles-of-Good-Practice_Section2.pdf','aiha-assets.sfo2.digitaloceanspaces.com/AIHA/resources/Get-Involved/Pages-from-AIHA-Guideline-Foundation-Principles-of-Good-Practice_Section2.pdf')}`,
  `Hewett P, Logan P, Mulhausen J, Ramachandran G, Banerjee S. Rating exposure control using Bayesian decision analysis. <i>J Occup Environ Hyg</i> 2006;3(10):568-581. ${LK('https://doi.org/10.1080/15459620600914641','doi.org/10.1080/15459620600914641')}`,
  `Logan PW, Ramachandran G. Bayesian Decision Analysis for Industrial Hygiene. In: Jahn SD, Bullock WH, Ignacio JS, eds. <i>A Strategy for Assessing and Managing Occupational Exposures</i>, 4th ed. AIHA; 2015. Ch. 22.`,
  `Lavoué J, Joseph L, Knott P, et al. Expostats: A Bayesian Toolkit to Aid the Interpretation of Occupational Exposure Measurements. <i>Ann Work Expo Health</i> 2019;63(3):267-279. ${LK('https://doi.org/10.1093/annweh/wxy100','doi.org/10.1093/annweh/wxy100')}. PDF: ${LK('https://joseph.research.mcgill.ca/publications/Methodological/Lavoue2018.pdf','joseph.research.mcgill.ca/publications/Methodological/Lavoue2018.pdf')}`,
  `Ibrahim JG, Chen MH. Power prior distributions for regression models. <i>Stat Sci</i> 2000;15(1):46-60. ${LK('https://doi.org/10.1214/ss/1009212673','doi.org/10.1214/ss/1009212673')}`];
 const COURSE='https://www.aiha.org/education/elearning/online-courses/making-accurate-exposure-risk-decisions',EXPO='https://www.expostats.ca/site/en/tools.html';
-const IDS=['prior','rate','cert','past','wt','seg','oel','unit','data','gl','gu','dl','du'],KEY='peh-bayes-v1',DEF={gl:'0.5',gu:'500',dl:'1.05',du:'4'};
+const IDS=['model','prior','rate','cert','past','wt','seg','oel','unit','data','gl','gu','dl','du'],KEY='peh-bayes-v1',DEF={gl:'0.5',gu:'500',dl:'1.05',du:'4'};
 let lang='es',summary='',rep=null,segEdited=false,L,draw=null;
 $('five').innerHTML=[0,1,2,3,4].map(i=>`<div><label for="p${i}"></label><input id="p${i}" type="number" min="0" max="100" step="any" inputmode="decimal"></div>`).join('');
 const PI=[0,1,2,3,4].map(i=>$('p'+i));
@@ -305,7 +315,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntrie
 function setLang(l){lang=l;L=T[l];document.documentElement.lang=l;document.title=L.title;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
   $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-es').setAttribute('aria-pressed',l==='es');
-  [...$('prior').options].forEach((o,i)=>o.textContent=[L.pf,L.pj,L.pp][i]);[...$('cert').options].forEach((o,i)=>o.textContent=[L.lo,L.hi][i]);
+  [...$('prior').options].forEach((o,i)=>o.textContent=[L.pf,L.pj,L.pp][i]);[...$('model').options].forEach((o,i)=>o.textContent=[L.mb,L.mt][i]);[...$('cert').options].forEach((o,i)=>o.textContent=[L.lo,L.hi][i]);
   [...$('rate').options].forEach((o,i)=>o.textContent=i+': '+L.names[i]);
   PI.forEach((e,i)=>e.previousElementSibling.textContent=L.cat+' '+i);if(!segEdited)$('seg').value=L.seg;
   $('meth').innerHTML=`${L.meth()}<h2>${L.refs}</h2><ul>${REFS.map(r=>`<li>${r}</li>`).join('')}</ul>`;run()}
@@ -324,7 +334,11 @@ function run(){
   // With no new data the published method reports the prior itself
   const B=Core.bayes(past?[old,now]:[now],oel,b,pi);if(!B.ok)return fail(L.eimp);
   const post=d.length?B.post:prior,C=Core.classic(d,oel),k=post.indexOf(Math.max(...post)),only=!d.length;
-  let h=`<div class="big">${L.most}<b>${k}: ${L.names[k]} (${pc(post[k])})</b><p>${(post[4]<.05?L.rej:L.nrej)(pc(post[4]))}</p>${only?`<p>${L.only}</p>`:''}</div>`;
+  // Confidence is rounded down so that it never seems to reach a level it does not
+  const trad=$('model').value==='trad',lv=p=>p>=.95?2:p>=.7?1:0,cp=p=>p>.999?'>99.9%':p<.001?'<0.1%':(Math.floor(p*1000)/10).toFixed(1)+'%',cB=1-post[4],cT=C.ok?C.conf:null;
+  const top=trad?(C.ok?{t:L.est,h:`${C.cat}: ${L.names[C.cat]}`,p:L.cf(cp(cT),lv(cT))}:{t:L.mt,h:'—',p:L.need}):{t:L.most,h:`${k}: ${L.names[k]} (${pc(post[k])})`,p:L.cf(cp(cB),lv(cB))+(only?' '+L.only:'')};
+  const lev=[[L.th[1],cT],[L.th[2],cB]].map(([a,p])=>[a,p===null?'—':cp(p),...[1,2].map(q=>p===null?'—':lv(p)>=q?L.met:L.nmet)]),levn=(C.ok?L.ctn(f(C.utl70),f(C.utl),u)+' ':'')+L.ctb;
+  let h=`<div class="big">${top.t}<b>${top.h}</b><p>${esc(top.p)}</p></div>`;
   const pk=prior.indexOf(Math.max(...prior)),warn=[];
   if(D.bad)warn.push(L.bad(D.bad));if(past&&O.bad)warn.push(L.bad(O.bad)+' ('+L['l-past']+')');
   if(mode!=='flat'&&like&&like[pk]<.05)warn.push(L.conf);
@@ -332,6 +346,7 @@ function run(){
   h+=warn.map(W).join('');
   const bar=(p,i)=>p?`<div class="v${i===4?' x':''}">${pc(p[i])}<i style="width:${100*p[i]}%"></i></div>`:'<div class="v">—</div>';
   h+=`<div class="pan"><h2>${L.dc}</h2><p class="note">${L.dcn}</p><div class="dc"><span></span><strong>${L.c1}</strong><strong>${L.c2}</strong><strong>${L.c3}</strong>${[0,1,2,3,4].map(i=>`<div class="c">${i}: ${L.names[i]}<small>${L.lim[i]}</small></div>${bar(prior,i)}${bar(like,i)}${bar(post,i)}`).join('')}</div></div>`;
+  h+=`<div class="pan"><h2>${L.ct}</h2><table><thead><tr>${L.cth.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${lev.map((q,i)=>`<tr${(i===0)===trad?' class="on"':''}><th scope="row">${q[0]}</th>${q.slice(1).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(levn)}</p></div>`;
   const iv=(a,c,g=f)=>`<small>${g(a)} – ${g(c)}</small>`,R=L.r,no='—',c=C.ok;let side=[],dv=[];
   if(!only){
   side=[[R.x95,c?f(C.x95):no,f(B.x95[1])],[R.up,c?f(C.utl):no,f(B.x95[2])],
@@ -346,8 +361,8 @@ function run(){
   h+=`<div class="plots">${c?`<div class="pan plot"><h2>${L.pp1}</h2><svg id="s1" role="img" aria-label="${L.pp1}"></svg><p class="note">${L.pl1}</p></div>`:''}<div class="pan plot"><h2>${L.pp2}</h2><svg id="s2" role="img" aria-label="${L.pp2}"></svg><p class="note">${L.pl2}</p></div></div>`}
   h+=`<div class="pan"><h2>${L.exh}</h2><p>${LK(COURSE,L.course)}</p><p class="note">${L.coursen}</p><p>${LK(EXPO,L.exl)}</p><p class="note">${L.exn}</p></div>`;
   $('out').innerHTML=h;draw=only?null:()=>plots(C,d,oel,u);if(draw)draw();
-  rep={C,B,d,oel,u,k,post,prior,like,only,warn,side,dv,mode,past:past?O.d:null,b};
-  summary=[$('seg').value,`OEL: ${oel} ${u}`,`${L.d[0]}: ${C.n} (${L.d[1]}: ${C.nd})`,`${L['l-prior']}: ${[L.pf,L.pj,L.pp][['flat','judg','past'].indexOf(mode)]}${past?` (${$('wt').value}%)`:''}`,`GM ${$('gl').value}–${$('gu').value}% OEL, GSD ${b.dl}–${b.du}`,'',`${L.dc}: ${L.c1} | ${L.c2} | ${L.c3}`,
+  rep={top,lev,levn,trad,C,B,d,oel,u,k,post,prior,like,only,warn,side,dv,mode,past:past?O.d:null,b};
+  summary=[$('seg').value,`OEL: ${oel} ${u}`,`${L.d[0]}: ${C.n} (${L.d[1]}: ${C.nd})`,`${L['l-prior']}: ${[L.pf,L.pj,L.pp][['flat','judg','past'].indexOf(mode)]}${past?` (${$('wt').value}%)`:''}`,`GM ${$('gl').value}–${$('gu').value}% OEL, GSD ${b.dl}–${b.du}`,`${L.mused}: ${trad?L.mt:L.mb}`,`${top.t}: ${top.h}`,top.p,'',L.cth.join(' | '),...lev.map(q=>q.join(' | ')),'',`${L.dc}: ${L.c1} | ${L.c2} | ${L.c3}`,
     ...post.map((p,i)=>`${i} ${L.names[i]}: ${pc(prior[i])} | ${like?pc(like[i]):no} | ${pc(p)}`),
     ...(only?[]:['',`${L.th[1]} | ${L.th[2]}`,`${R.x95}: ${c?f(C.x95):no} | ${f(B.x95[1])} ${u}`,`${R.up}: ${c?f(C.utl):no} | ${f(B.x95[2])} ${u}`,`${R.ef}: ${c?pc(C.ef):no} | ${pc(B.ef[1])}`,`${R.gm}: ${c?f(C.gm):no} | ${f(B.gm[1])} ${u}`,`${R.gsd}: ${c?f(C.gsd):no} | ${f(B.gsd[1])}`,`${R.am}: ${c?f(C.am):no} | ${f(B.am[1])} ${u}`])].join('\n')}
 const ticks=(a,b)=>{const q=[];for(let e=Math.floor(Math.log10(a));e<=Math.ceil(Math.log10(b));e++)for(const m of[1,2,5]){const v=m*10**e;if(v>=a*.999&&v<=b*1.001)q.push(v)}const all=q.length>7?q.filter(v=>Math.abs(Math.log10(v)-Math.round(Math.log10(v)))<1e-6):q;return all.length>8?all.filter((_,i)=>i%2===0):all};
@@ -391,14 +406,15 @@ async function buildPdf(q){
   const link=(s,u)=>{font(9.5,TEAL);const L1=D.splitTextToSize(pt(s),WD);need(L1.length*4.2+5);L1.forEach(l=>{D.textWithLink(l,X,y,{url:u});y+=4.2});font(8.5,MUT);D.textWithLink(u,X,y,{url:u});y+=5.5};
   D.setProperties({title:pt(L.title),subject:pt($('seg').value)});D.setLanguage(lang==='es'?'es':'en-US');
   font(18,INK,true);D.text(pt(L.title),X,y);y+=5.5;font(9.5,MUT);D.text(pt(`Prevent EHS  •  ${L.pdate}: ${day}`),X,y);y+=7;
-  const pm={flat:L.pf,judg:L.pj,past:L.pp}[q.mode],info=[[L['l-seg'],$('seg').value||'—'],[L['l-oel'],`${q.oel} ${q.u}`],[L['l-prior'],pm+(q.past?` (${L.pwt}: ${$('wt').value}%)`:'')],[L.prange,`GM ${$('gl').value}–${$('gu').value}% OEL; GSD ${q.b.dl}–${q.b.du}`]];
+  const pm={flat:L.pf,judg:L.pj,past:L.pp}[q.mode],info=[[L['l-seg'],$('seg').value||'—'],[L['l-oel'],`${q.oel} ${q.u}`],[L['l-prior'],pm+(q.past?` (${L.pwt}: ${$('wt').value}%)`:'')],[L.mused,q.trad?L.mt:L.mb],[L.prange,`GM ${$('gl').value}–${$('gu').value}% OEL; GSD ${q.b.dl}–${q.b.du}`]];
   for(const[a,v]of info){font(9.5);const z=D.splitTextToSize(pt(v),WD-52);need(z.length*4.4);font(9.5,INK,true);D.text(pt(a),X,y);font(9.5);z.forEach(l=>{D.text(l,X+52,y);y+=4.4})}
-  y+=3;font(10);const msg=D.splitTextToSize(pt((q.post[4]<.05?L.rej:L.nrej)(pc(q.post[4]))+(q.only?' '+L.only:'')),WD-10),bh=19+msg.length*4.6;need(bh);
-  D.setFillColor(...TEAL);D.roundedRect(X,y,WD,bh,2,2,'F');font(9.5,[255,255,255]);D.text(pt(L.most),X+5,y+6);font(15,[255,255,255],true);D.text(pt(`${q.k}: ${L.names[q.k]} (${pc(q.post[q.k])})`),X+5,y+13);font(10,[255,255,255]);msg.forEach((l,i)=>D.text(l,X+5,y+19+i*4.6));y+=bh+4;
+  y+=3;font(10);const msg=D.splitTextToSize(pt(q.top.p),WD-10),bh=19+msg.length*4.6;need(bh);
+  D.setFillColor(...TEAL);D.roundedRect(X,y,WD,bh,2,2,'F');font(9.5,[255,255,255]);D.text(pt(q.top.t),X+5,y+6);font(15,[255,255,255],true);D.text(pt(q.top.h),X+5,y+13);font(10,[255,255,255]);msg.forEach((l,i)=>D.text(l,X+5,y+19+i*4.6));y+=bh+4;
   q.warn.forEach(w=>para(w,9.5,RED,true));
   head(L.dc,55);const cx=[X+62,X+103,X+144],bw=34;font(9.5,INK,true);[L.c1,L.c2,L.c3].forEach((t,i)=>D.text(pt(t),cx[i],y));y+=5.5;
   for(let i=0;i<5;i++){need(9);font(9.5);D.text(pt(`${i}: ${L.names[i]}`),X,y);font(8,MUT);D.text(pt(L.lim[i]),X,y+3.6);[q.prior,q.like,q.post].forEach((p,j)=>{font(9.5);D.text(p?pc(p[i]):'—',cx[j],y);if(p){D.setFillColor(...(i===4?RED:TEAL));D.rect(cx[j],y+1.2,Math.max(.2,bw*p[i]),2.6,'F')}});y+=8.6}
-  const table=(rows,cols)=>{for(const r of rows){font(9.5);const cells=r.map((t,i)=>D.splitTextToSize(pt(t),i?cols[i]-cols[i-1]-3:cols[0]?cols[0]:88)),h=Math.max(...cells.map(c=>c.length))*4.2+2;need(h);font(9.5);cells.forEach((c,i)=>c.forEach((l,n)=>D.text(l,i?X+cols[i]:X,y+n*4.2,i?{align:'right'}:undefined)));y+=h-2;D.setDrawColor(...LN);D.setLineWidth(.2);D.line(X,y-1.9,X+WD,y-1.9);y+=2.6}};
+  const table=(rows,cols)=>{for(const r of rows){font(9.5);const cells=r.map((t,i)=>D.splitTextToSize(pt(t),i?(i>1?cols[i]-cols[i-1]:cols[1]-cols[0]+(cols.length>3?20:0))-3:cols.length>3?66:cols[0])),h=Math.max(...cells.map(c=>c.length))*4.2+2;need(h);font(9.5);cells.forEach((c,i)=>c.forEach((l,n)=>D.text(l,i?X+cols[i]:X,y+n*4.2,i?{align:'right'}:undefined)));y+=h-2;D.setDrawColor(...LN);D.setLineWidth(.2);D.line(X,y-1.9,X+WD,y-1.9);y+=2.6}};
+  head(L.ct,34);font(9.5,INK,true);[[100,1],[142,2],[WD,3]].forEach(([p,i])=>D.text(pt(L.cth[i]),X+p,y,{align:'right'}));y+=6;table(q.lev,[88,100,142,WD]);para(q.levn,8.5,MUT);
   if(!q.only){
     head(L.tb,62);font(9.5,INK,true);D.text(pt(L.th[1]),X+134,y,{align:'right'});D.text(pt(L.th[2]),X+WD,y,{align:'right'});y+=6;table(q.side,[88,134,WD]);
     para(L.tnote(q.u),8.5,MUT);if(q.C.nd)para(L.nds,8.5,MUT);if(!q.C.ok)para(L.need,8.5,MUT);else if(q.C.n<6)para(L.few,8.5,MUT);
