@@ -46,7 +46,7 @@ button.sec{background:transparent;color:var(--acc);border-color:var(--acc)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}
-thead th{font-size:14px;vertical-align:bottom}tbody th{font-weight:400}tr.on>*{font-weight:700}
+thead th{font-size:14px;vertical-align:bottom}tbody th{font-weight:400}tr.on>:first-child,tr.on>:nth-child(2),tr.on>.pick{font-weight:700}.pick{background:light-dark(#dcebf0,#1f3a46)}
 td small{display:block;color:var(--mut);font-size:13px}
 .plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:620px){.plots{grid-template-columns:minmax(0,1fr)}.dc{gap:8px 8px;font-size:13px}table{font-size:14px}}
@@ -110,6 +110,8 @@ a{color:var(--acc);overflow-wrap:anywhere}
 22</textarea>
   <p class="note" data-t="n-data"></p>
   <label for="model" data-t="l-model"></label><select id="model"><option value="bayes"></option><option value="trad"></option></select>
+  <label for="level" data-t="l-level"></label><select id="level"><option value="70"></option><option value="95" selected></option></select>
+  <details><summary data-t="lh"></summary><div id="lwhy" class="note"></div></details>
   <button id="pdf" type="button" data-t="pdf"></button><button id="copy" class="sec" type="button" data-t="copy"></button><button id="pub" class="sec" type="button" data-t="pub"></button><button id="clear" class="sec" type="button" data-t="clear"></button>
   <p class="note" id="pdfmsg" role="status"></p>
   <details><summary data-t="h-adv"></summary>
@@ -233,7 +235,9 @@ copy:'Copy summary',pdf:'Download PDF',pwait:'Preparing the PDF…',pok:'PDF rea
 'l-gl':'Lowest GM (% of OEL)','l-gu':'Highest GM (% of OEL)','l-dl':'Lowest GSD','l-du':'Highest GSD',reset:'Restore range',
 names:['Negligible','Highly controlled','Well controlled','Controlled','Poorly controlled'],lim:['up to 1% of OEL','1 to 10%','10 to 50%','50 to 100%','over 100%'],
 most:'Most likely category',prob:p=>`${p} probability`,
-cf:(p,l)=>`Confidence that the 95th percentile is below the OEL: ${p}. `+['It does not reach the 70% minimum in the AIHA guideline, so the exposure cannot be judged acceptable yet.','It meets the 70% minimum in the AIHA guideline but not 95%. For Categories 2 and 3 the guideline continues monitoring to raise the confidence to 95%.','It meets both the 70% and the 95% levels in the AIHA guideline.'][l],
+cf:(p,l,g)=>`Confidence that the 95th percentile is below the OEL: ${p}. `+(g===95?['It does not meet the 95% level you chose, or the 70% minimum in the AIHA guideline.','It does not meet the 95% level you chose, but it does meet the 70% minimum in the AIHA guideline.','It meets the 95% level you chose.'][l]:['It does not meet the 70% level you chose, which is the minimum in the AIHA guideline to judge an exposure acceptable.','It meets the 70% level you chose, but not 95%. For Categories 2 and 3 the guideline continues monitoring to reach 95%.','It meets the 70% level you chose, and also 95%.'][l]),
+'l-level':'Confidence level',lvl:['70%: minimum to accept','95%: greater certainty'],lused:'Level chosen',lh:'How to choose the level',
+lwhy:`<p><b>70%.</b> The minimum in the AIHA guideline to judge an exposure acceptable. It accepts up to a 30% chance that the 95th percentile exceeds the OEL. It suits a first decision with few samples, when you will keep monitoring.</p><p><b>95%.</b> The goal in the guideline for Categories 2 and 3. It accepts up to a 5% chance and usually takes more samples or lower exposures. It suits a final decision.</p><p><b>Our suggestion:</b> if in doubt, or if the agent can cause serious or irreversible harm, choose 95%. If a regulation, client or company policy sets a level, use that one. Choose it before you look at the results.</p>`,
 'l-model':'Model for the decision',mb:'Bayesian, with the prior chosen above',mt:'Traditional, with confidence limits',est:'Category of the estimated 95th percentile',mused:'Model used',
 ct:'Is the 95th percentile below the OEL?',cth:['Model','Confidence','70%','95%'],met:'Met',nmet:'Not met',ctn:(a,b,u)=>`Traditional: the 70% level is met when the 95%/70% UTL (${a} ${u}) is below the OEL, and the 95% level when the 95%/95% UTL (${b} ${u}) is.`,ctb:'Bayesian: the confidence is the final probability of Categories 0 to 3.',
 only:'There are no new results, so this shows only what you knew before.',
@@ -269,7 +273,9 @@ copy:'Copiar resumen',pdf:'Descargar PDF',pwait:'Preparando el PDF…',pok:'PDF 
 'l-gl':'GM mínima (% del OEL)','l-gu':'GM máxima (% del OEL)','l-dl':'GSD mínima','l-du':'GSD máxima',reset:'Restaurar rango',
 names:['Insignificante','Muy controlada','Bien controlada','Controlada','Mal controlada'],lim:['hasta 1% del OEL','1 a 10%','10 a 50%','50 a 100%','más de 100%'],
 most:'Categoría más probable',prob:p=>`${p} de probabilidad`,
-cf:(p,l)=>`Confianza de que el percentil 95 está bajo el OEL: ${p}. `+['No llega al mínimo de 70% de la guía de AIHA, así que todavía no se puede juzgar aceptable la exposición.','Cumple el mínimo de 70% de la guía de AIHA, pero no el 95%. Para las categorías 2 y 3, la guía sigue con el monitoreo para subir la confianza a 95%.','Cumple los niveles de 70% y 95% de la guía de AIHA.'][l],
+cf:(p,l,g)=>`Confianza de que el percentil 95 está bajo el OEL: ${p}. `+(g===95?['No cumple el nivel de 95% que escogió, ni el mínimo de 70% de la guía de AIHA.','No cumple el nivel de 95% que escogió, pero sí el mínimo de 70% de la guía de AIHA.','Cumple el nivel de 95% que escogió.'][l]:['No cumple el nivel de 70% que escogió, que es el mínimo de la guía de AIHA para juzgar aceptable una exposición.','Cumple el nivel de 70% que escogió, pero no el 95%. Para las categorías 2 y 3, la guía sigue con el monitoreo hasta llegar a 95%.','Cumple el nivel de 70% que escogió, y también el 95%.'][l]),
+'l-level':'Nivel de confianza',lvl:['70%: mínimo para aceptar','95%: mayor certeza'],lused:'Nivel escogido',lh:'Cómo escoger el nivel',
+lwhy:`<p><b>70%.</b> Es el mínimo de la guía de AIHA para juzgar aceptable una exposición. Acepta hasta 30% de probabilidad de que el percentil 95 exceda el OEL. Sirve para una primera decisión con pocas muestras, si va a seguir monitoreando.</p><p><b>95%.</b> Es la meta de la guía para las categorías 2 y 3. Acepta hasta 5% de probabilidad, y normalmente requiere más muestras o exposiciones más bajas. Sirve para una decisión final.</p><p><b>Nuestra sugerencia:</b> si tiene dudas, o si el agente puede causar daño serio o irreversible, escoja 95%. Si un reglamento, un cliente o la política de su empresa fija un nivel, use ese. Escójalo antes de ver los resultados.</p>`,
 'l-model':'Modelo para la decisión',mb:'Bayesiano, con el prior escogido arriba',mt:'Tradicional, con límites de confianza',est:'Categoría del percentil 95 estimado',mused:'Modelo usado',
 ct:'¿Está el percentil 95 bajo el OEL?',cth:['Modelo','Confianza','70%','95%'],met:'Cumple',nmet:'No cumple',ctn:(a,b,u)=>`Tradicional: cumple el 70% cuando el UTL 95%/70% (${a} ${u}) está bajo el OEL, y el 95% cuando lo está el UTL 95%/95% (${b} ${u}).`,ctb:'Bayesiana: la confianza es la probabilidad final de las categorías 0 a 3.',
 only:'No hay resultados nuevos, así que esto muestra solo lo que sabía antes.',
@@ -302,7 +308,7 @@ const REFS=[
  `Lavoué J, Joseph L, Knott P, et al. Expostats: A Bayesian Toolkit to Aid the Interpretation of Occupational Exposure Measurements. <i>Ann Work Expo Health</i> 2019;63(3):267-279. ${LK('https://doi.org/10.1093/annweh/wxy100','doi.org/10.1093/annweh/wxy100')}. PDF: ${LK('https://joseph.research.mcgill.ca/publications/Methodological/Lavoue2018.pdf','joseph.research.mcgill.ca/publications/Methodological/Lavoue2018.pdf')}`,
  `Ibrahim JG, Chen MH. Power prior distributions for regression models. <i>Stat Sci</i> 2000;15(1):46-60. ${LK('https://doi.org/10.1214/ss/1009212673','doi.org/10.1214/ss/1009212673')}`];
 const COURSE='https://www.aiha.org/education/elearning/online-courses/making-accurate-exposure-risk-decisions',EXPO='https://www.expostats.ca/site/en/tools.html';
-const IDS=['model','prior','rate','cert','past','wt','seg','oel','unit','data','gl','gu','dl','du'],KEY='peh-bayes-v1',DEF={gl:'0.5',gu:'500',dl:'1.05',du:'4'};
+const IDS=['model','level','prior','rate','cert','past','wt','seg','oel','unit','data','gl','gu','dl','du'],KEY='peh-bayes-v1',DEF={gl:'0.5',gu:'500',dl:'1.05',du:'4'};
 let lang='es',summary='',rep=null,segEdited=false,L,draw=null;
 $('five').innerHTML=[0,1,2,3,4].map(i=>`<div><label for="p${i}"></label><input id="p${i}" type="number" min="0" max="100" step="any" inputmode="decimal"></div>`).join('');
 const PI=[0,1,2,3,4].map(i=>$('p'+i));
@@ -315,7 +321,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntrie
 function setLang(l){lang=l;L=T[l];document.documentElement.lang=l;document.title=L.title;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
   $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-es').setAttribute('aria-pressed',l==='es');
-  [...$('prior').options].forEach((o,i)=>o.textContent=[L.pf,L.pj,L.pp][i]);[...$('model').options].forEach((o,i)=>o.textContent=[L.mb,L.mt][i]);[...$('cert').options].forEach((o,i)=>o.textContent=[L.lo,L.hi][i]);
+  [...$('prior').options].forEach((o,i)=>o.textContent=[L.pf,L.pj,L.pp][i]);[...$('level').options].forEach((o,i)=>o.textContent=L.lvl[i]);$('lwhy').innerHTML=L.lwhy;[...$('model').options].forEach((o,i)=>o.textContent=[L.mb,L.mt][i]);[...$('cert').options].forEach((o,i)=>o.textContent=[L.lo,L.hi][i]);
   [...$('rate').options].forEach((o,i)=>o.textContent=i+': '+L.names[i]);
   PI.forEach((e,i)=>e.previousElementSibling.textContent=L.cat+' '+i);if(!segEdited)$('seg').value=L.seg;
   $('meth').innerHTML=`${L.meth()}<h2>${L.refs}</h2><ul>${REFS.map(r=>`<li>${r}</li>`).join('')}</ul>`;run()}
@@ -335,8 +341,8 @@ function run(){
   const B=Core.bayes(past?[old,now]:[now],oel,b,pi);if(!B.ok)return fail(L.eimp);
   const post=d.length?B.post:prior,C=Core.classic(d,oel),k=post.indexOf(Math.max(...post)),only=!d.length;
   // Confidence is rounded down so that it never seems to reach a level it does not
-  const trad=$('model').value==='trad',lv=p=>p>=.95?2:p>=.7?1:0,cp=p=>p>.999?'>99.9%':p<.001?'<0.1%':(Math.floor(p*1000)/10).toFixed(1)+'%',cB=1-post[4],cT=C.ok?C.conf:null;
-  const top=trad?(C.ok?{t:L.est,h:`${C.cat}: ${L.names[C.cat]}`,p:L.cf(cp(cT),lv(cT))}:{t:L.mt,h:'—',p:L.need}):{t:L.most,h:`${k}: ${L.names[k]} (${pc(post[k])})`,p:L.cf(cp(cB),lv(cB))+(only?' '+L.only:'')};
+  const trad=$('model').value==='trad',lev0=+$('level').value,lv=p=>p>=.95?2:p>=.7?1:0,cp=p=>p>.999?'>99.9%':p<.001?'<0.1%':(Math.floor(p*1000)/10).toFixed(1)+'%',cB=1-post[4],cT=C.ok?C.conf:null;
+  const top=trad?(C.ok?{t:L.est,h:`${C.cat}: ${L.names[C.cat]}`,p:L.cf(cp(cT),lv(cT),lev0)}:{t:L.mt,h:'—',p:L.need}):{t:L.most,h:`${k}: ${L.names[k]} (${pc(post[k])})`,p:L.cf(cp(cB),lv(cB),lev0)+(only?' '+L.only:'')};
   const lev=[[L.th[1],cT],[L.th[2],cB]].map(([a,p])=>[a,p===null?'—':cp(p),...[1,2].map(q=>p===null?'—':lv(p)>=q?L.met:L.nmet)]),levn=(C.ok?L.ctn(f(C.utl70),f(C.utl),u)+' ':'')+L.ctb;
   let h=`<div class="big">${top.t}<b>${top.h}</b><p>${esc(top.p)}</p></div>`;
   const pk=prior.indexOf(Math.max(...prior)),warn=[];
@@ -346,7 +352,7 @@ function run(){
   h+=warn.map(W).join('');
   const bar=(p,i)=>p?`<div class="v${i===4?' x':''}">${pc(p[i])}<i style="width:${100*p[i]}%"></i></div>`:'<div class="v">—</div>';
   h+=`<div class="pan"><h2>${L.dc}</h2><p class="note">${L.dcn}</p><div class="dc"><span></span><strong>${L.c1}</strong><strong>${L.c2}</strong><strong>${L.c3}</strong>${[0,1,2,3,4].map(i=>`<div class="c">${i}: ${L.names[i]}<small>${L.lim[i]}</small></div>${bar(prior,i)}${bar(like,i)}${bar(post,i)}`).join('')}</div></div>`;
-  h+=`<div class="pan"><h2>${L.ct}</h2><table><thead><tr>${L.cth.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${lev.map((q,i)=>`<tr${(i===0)===trad?' class="on"':''}><th scope="row">${q[0]}</th>${q.slice(1).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(levn)}</p></div>`;
+  h+=`<div class="pan"><h2>${L.ct}</h2><table><thead><tr>${L.cth.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${lev.map((q,i)=>`<tr${(i===0)===trad?' class="on"':''}><th scope="row">${q[0]}</th>${q.slice(1).map((v,n)=>`<td${n===(lev0===70?1:2)?' class="pick"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${esc(levn)}</p></div>`;
   const iv=(a,c,g=f)=>`<small>${g(a)} – ${g(c)}</small>`,R=L.r,no='—',c=C.ok;let side=[],dv=[];
   if(!only){
   side=[[R.x95,c?f(C.x95):no,f(B.x95[1])],[R.up,c?f(C.utl):no,f(B.x95[2])],
@@ -361,8 +367,8 @@ function run(){
   h+=`<div class="plots">${c?`<div class="pan plot"><h2>${L.pp1}</h2><svg id="s1" role="img" aria-label="${L.pp1}"></svg><p class="note">${L.pl1}</p></div>`:''}<div class="pan plot"><h2>${L.pp2}</h2><svg id="s2" role="img" aria-label="${L.pp2}"></svg><p class="note">${L.pl2}</p></div></div>`}
   h+=`<div class="pan"><h2>${L.exh}</h2><p>${LK(COURSE,L.course)}</p><p class="note">${L.coursen}</p><p>${LK(EXPO,L.exl)}</p><p class="note">${L.exn}</p></div>`;
   $('out').innerHTML=h;draw=only?null:()=>plots(C,d,oel,u);if(draw)draw();
-  rep={top,lev,levn,trad,C,B,d,oel,u,k,post,prior,like,only,warn,side,dv,mode,past:past?O.d:null,b};
-  summary=[$('seg').value,`OEL: ${oel} ${u}`,`${L.d[0]}: ${C.n} (${L.d[1]}: ${C.nd})`,`${L['l-prior']}: ${[L.pf,L.pj,L.pp][['flat','judg','past'].indexOf(mode)]}${past?` (${$('wt').value}%)`:''}`,`GM ${$('gl').value}–${$('gu').value}% OEL, GSD ${b.dl}–${b.du}`,`${L.mused}: ${trad?L.mt:L.mb}`,`${top.t}: ${top.h}`,top.p,'',L.cth.join(' | '),...lev.map(q=>q.join(' | ')),'',`${L.dc}: ${L.c1} | ${L.c2} | ${L.c3}`,
+  rep={lev0,top,lev,levn,trad,C,B,d,oel,u,k,post,prior,like,only,warn,side,dv,mode,past:past?O.d:null,b};
+  summary=[$('seg').value,`OEL: ${oel} ${u}`,`${L.d[0]}: ${C.n} (${L.d[1]}: ${C.nd})`,`${L['l-prior']}: ${[L.pf,L.pj,L.pp][['flat','judg','past'].indexOf(mode)]}${past?` (${$('wt').value}%)`:''}`,`GM ${$('gl').value}–${$('gu').value}% OEL, GSD ${b.dl}–${b.du}`,`${L.mused}: ${trad?L.mt:L.mb}`,`${L.lused}: ${lev0}%`,`${top.t}: ${top.h}`,top.p,'',L.cth.join(' | '),...lev.map(q=>q.join(' | ')),'',`${L.dc}: ${L.c1} | ${L.c2} | ${L.c3}`,
     ...post.map((p,i)=>`${i} ${L.names[i]}: ${pc(prior[i])} | ${like?pc(like[i]):no} | ${pc(p)}`),
     ...(only?[]:['',`${L.th[1]} | ${L.th[2]}`,`${R.x95}: ${c?f(C.x95):no} | ${f(B.x95[1])} ${u}`,`${R.up}: ${c?f(C.utl):no} | ${f(B.x95[2])} ${u}`,`${R.ef}: ${c?pc(C.ef):no} | ${pc(B.ef[1])}`,`${R.gm}: ${c?f(C.gm):no} | ${f(B.gm[1])} ${u}`,`${R.gsd}: ${c?f(C.gsd):no} | ${f(B.gsd[1])}`,`${R.am}: ${c?f(C.am):no} | ${f(B.am[1])} ${u}`])].join('\n')}
 const ticks=(a,b)=>{const q=[];for(let e=Math.floor(Math.log10(a));e<=Math.ceil(Math.log10(b));e++)for(const m of[1,2,5]){const v=m*10**e;if(v>=a*.999&&v<=b*1.001)q.push(v)}const all=q.length>7?q.filter(v=>Math.abs(Math.log10(v)-Math.round(Math.log10(v)))<1e-6):q;return all.length>8?all.filter((_,i)=>i%2===0):all};
@@ -406,7 +412,7 @@ async function buildPdf(q){
   const link=(s,u)=>{font(9.5,TEAL);const L1=D.splitTextToSize(pt(s),WD);need(L1.length*4.2+5);L1.forEach(l=>{D.textWithLink(l,X,y,{url:u});y+=4.2});font(8.5,MUT);D.textWithLink(u,X,y,{url:u});y+=5.5};
   D.setProperties({title:pt(L.title),subject:pt($('seg').value)});D.setLanguage(lang==='es'?'es':'en-US');
   font(18,INK,true);D.text(pt(L.title),X,y);y+=5.5;font(9.5,MUT);D.text(pt(`Prevent EHS  •  ${L.pdate}: ${day}`),X,y);y+=7;
-  const pm={flat:L.pf,judg:L.pj,past:L.pp}[q.mode],info=[[L['l-seg'],$('seg').value||'—'],[L['l-oel'],`${q.oel} ${q.u}`],[L['l-prior'],pm+(q.past?` (${L.pwt}: ${$('wt').value}%)`:'')],[L.mused,q.trad?L.mt:L.mb],[L.prange,`GM ${$('gl').value}–${$('gu').value}% OEL; GSD ${q.b.dl}–${q.b.du}`]];
+  const pm={flat:L.pf,judg:L.pj,past:L.pp}[q.mode],info=[[L['l-seg'],$('seg').value||'—'],[L['l-oel'],`${q.oel} ${q.u}`],[L['l-prior'],pm+(q.past?` (${L.pwt}: ${$('wt').value}%)`:'')],[L.mused,q.trad?L.mt:L.mb],[L.lused,L.lvl[q.lev0===70?0:1]],[L.prange,`GM ${$('gl').value}–${$('gu').value}% OEL; GSD ${q.b.dl}–${q.b.du}`]];
   for(const[a,v]of info){font(9.5);const z=D.splitTextToSize(pt(v),WD-52);need(z.length*4.4);font(9.5,INK,true);D.text(pt(a),X,y);font(9.5);z.forEach(l=>{D.text(l,X+52,y);y+=4.4})}
   y+=3;font(10);const msg=D.splitTextToSize(pt(q.top.p),WD-10),bh=19+msg.length*4.6;need(bh);
   D.setFillColor(...TEAL);D.roundedRect(X,y,WD,bh,2,2,'F');font(9.5,[255,255,255]);D.text(pt(q.top.t),X+5,y+6);font(15,[255,255,255],true);D.text(pt(q.top.h),X+5,y+13);font(10,[255,255,255]);msg.forEach((l,i)=>D.text(l,X+5,y+19+i*4.6));y+=bh+4;
