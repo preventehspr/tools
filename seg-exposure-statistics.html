@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 {
 const $=id=>document.getElementById(id);
 const COL=['--c0','--c1','--c2','--c3','--c4'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
-const CAT=['0: Highly controlled','1: Well controlled','2: Controlled','3: Poorly controlled','4: Uncontrolled'];
+const CAT=['0: Negligible','1: Highly controlled','2: Well controlled','3: Controlled','4: Poorly controlled'];
 const ACT=['No action beyond documentation.','General hazard communication; periodic reassessment.','Exposure-specific training and periodic monitoring.','Required controls, workplace monitoring and medical surveillance as the standard requires; consider respiratory protection.','Immediate controls under the hierarchy of controls, respiratory protection, and follow-up sampling.'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(n,d=3)=>Number.isFinite(n)?Number(n.toPrecision(d)).toLocaleString():'—';
