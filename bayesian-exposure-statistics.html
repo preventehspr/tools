@@ -62,7 +62,10 @@ summary{cursor:pointer;font-weight:600;font-size:15px;padding:.5rem 0}
 li{margin:.3rem 0;font-size:15px}ul{padding-left:1.2em;margin:.4rem 0}
 a{color:var(--acc);overflow-wrap:anywhere}
 [hidden]{display:none!important}
-@media print{.grid{display:block}button,.seg,#pehs-feedback{display:none!important}.big{color:#000;background:none;border:2px solid #1f6f8b}.dc i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.exs{margin-top:16px}.exs h2{font-size:18px;margin:0 0 4px}.exs .go{display:flex;flex-wrap:wrap;gap:0 10px;align-items:end}.exs .go>div{flex:1 1 300px}.exs .go button{margin-right:0}
+.tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:5px;padding:1px 8px;font-size:13px;font-weight:600}
+dl{margin:.4rem 0}dt{font-weight:600;margin-top:.7rem}dd{margin:0;font-size:15px}
+@media print{.exs{display:none}.grid{display:block}button,.seg,#pehs-feedback{display:none!important}.big{color:#000;background:none;border:2px solid #1f6f8b}.dc i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -71,6 +74,11 @@ a{color:var(--acc);overflow-wrap:anywhere}
  <div><h1 data-t="title"></h1><p class="note" data-t="intro"></p></div>
  <div class="seg" role="group" aria-label="Language / Idioma"><button type="button" id="lang-en" lang="en">English</button><button type="button" id="lang-es" lang="es">Español</button></div>
 </header>
+<section class="pan exs">
+ <h2 data-t="exh2"></h2><p class="note" data-t="exn2"></p>
+ <div class="go"><div><label for="ex" data-t="exl2"></label><select id="ex"></select></div><button id="exgo" type="button" data-t="exgo"></button><button id="exback" class="sec" type="button" data-t="exback" hidden></button></div>
+ <div id="exsay" role="status"></div>
+</section>
 <div class="grid">
 <section>
  <div class="pan">
@@ -80,7 +88,7 @@ a{color:var(--acc);overflow-wrap:anywhere}
   <p class="note" id="priornote"></p>
   <div id="p-judg" hidden>
    <div class="row">
-    <div><label for="rate" data-t="l-rate"></label><select id="rate"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+    <div><label for="rate" data-t="l-rate"></label><select id="rate"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div>
     <div><label for="cert" data-t="l-cert"></label><select id="cert"><option value="lo"></option><option value="hi"></option></select></div>
    </div>
    <p class="note" data-t="n-five"></p>
@@ -262,6 +270,19 @@ meth:()=>`<ul>
 <li><b>70% and 95% levels.</b> They come from the AIHA good practice guideline, which judges an exposure acceptable when there is at least 70% confidence that the 95th percentile is below the OEL. Applying the same levels to the Bayesian probability is our reading of the guideline.</li>
 <li><b>Checked against published examples.</b> Data 0.20, 0.05 and 0.10 ppm with an OEL of 1 ppm: Category 2 at 66.0%, 3 at 22.9% and 4 at 10.9%, as in Hewett et al. Data 0.09, 0.13 and 0.34 ppm: 41.3%, 35.0% and 23.8%, as in the AIHA chapter.</li>
 <li><b>Limits.</b> The model assumes independent samples that represent the group. It does not separate variation between workers. It supports a qualified industrial hygienist’s decision and does not replace it.</li></ul>`,
+exh2:"Fictitious SEG examples",exn2:"Each example teaches how to read one statistic. The companies, people and results are invented. The limits are OSHA 8-hour PELs.",exl2:"Example",exgo:"Show example",exback:"Back to my data",extag:"Fictitious example",exmean:"What each statistic means with these numbers",
+mean:(q,u)=>{const v=x=>f(x)+' '+u,C=q.C,B=q.B,c=C.ok,b=(t,x)=>c?`${x} (Bayesian: ${t})`:`${t} (Bayesian)`,x=c?C.x95:B.x95[1],up=c?C.utl:B.x95[2],s=c?C.gsd:B.gsd[1],e=c?C.ef:B.ef[1],m=c?C.am:B.am[1];return[
+['Category probability: '+q.k+' at '+pc(q.post[q.k]),'The chance that the true 95th percentile of the group is in that category. The first column is what you knew before, the second is what the data say, and the third combines them.'],
+['Confidence: '+cpf(1-q.post[4])+' Bayesian'+(c?', '+cpf(C.conf)+' traditional':''),'How sure we are that the 95th percentile is below the OEL. It is compared with the 70% or 95% level you chose.'],
+['Geometric mean: '+b(v(B.gm[1]),v(C.gm)),'The typical exposure. About half of the exposures are expected to be below it and half above.'],
+['GSD: '+b(f(B.gsd[1]),f(C.gsd)),'How spread out the exposures are. A GSD of 1 would mean no variation. '+(s>3?'This one is above 3, so the group may mix different tasks or conditions.':s<1.5?'This one is low: exposures change little from one sample to the next.':'This one shows moderate variation.')],
+['95th percentile: '+b(v(B.x95[1]),v(C.x95)),`An estimated 95 of every 100 exposures are below this value. It is about ${f(100*x/q.oel,2)}% of the OEL.`],
+['Upper limit of the 95th percentile: '+b(v(B.x95[2]),v(C.utl)),'We can be 95% confident that the true 95th percentile is no higher than this. '+(up<q.oel?'It is below the OEL, so the data support an acceptable exposure at that confidence.':x<q.oel?'The 95th percentile is below the OEL but this limit is not, so there is still uncertainty. More samples usually bring it down.':'It is above the OEL, and so is the 95th percentile.')],
+['Exceedance fraction: '+b(pc(B.ef[1]),pc(C.ef)),e<.001?'Fewer than 1 in 1,000 exposures are expected to be over the OEL.':`About ${f(100*e,2)} of every 100 exposures are expected to be over the OEL.`],
+['Arithmetic mean: '+b(v(B.am[1]),v(C.am)),'The average exposure. It helps to estimate long-term dose. '+(m<q.oel&&x>q.oel?'Here it is below the OEL while the 95th percentile is above it, so the average alone would hide the problem.':'It does not show how high the worst exposures get.')],
+['90% interval','The numbers under each estimate. They show the range where the true value probably is. A wide range means that more samples are needed.'],
+...(C.swL?[['Lognormal fit (W test): p '+(C.swL.p<.001?'<0.001':C.swL.p.toFixed(3)),C.swL.p>=.05?'With p of 0.05 or more there is no evidence against the lognormal model. With few samples the test detects little.':'With p below 0.05 the lognormal model does not fit, so check whether the group mixes tasks.']]:[]),
+...(C.nd?[['Non-detects: '+C.nd+' of '+C.n,'Results below the limit of detection. The traditional column uses LOD ÷ √2, and the Bayesian one uses the probability of being below the LOD.']]:[])]},
 refs:'References',exl:'Expostats, a free Bayesian toolkit from the Université de Montréal and collaborators',exn:'For analysis by worker, or to compare groups, use Expostats. Its results differ somewhat from these because it uses another prior.',exh:'Want to go further?'},
 es:{title:'Estadística bayesiana de exposición',intro:'Calcula la probabilidad de que un grupo de exposición similar (SEG) esté en cada categoría AIHA, combinando sus muestras con lo que ya sabía. Al lado verá la estadística tradicional. Los resultados se quedan en este navegador.',
 'h-prior':'1. Lo que sabía antes de muestrear','l-prior':'Prior (conocimiento previo)',pf:'No informativo: que decidan los datos',pj:'Juicio profesional',pp:'Datos anteriores del mismo grupo',
@@ -300,6 +321,19 @@ meth:()=>`<ul>
 <li><b>Niveles de 70% y 95%.</b> Vienen de la guía de buenas prácticas de AIHA, que juzga aceptable una exposición cuando hay al menos 70% de confianza de que el percentil 95 está bajo el OEL. Aplicar los mismos niveles a la probabilidad bayesiana es nuestra lectura de la guía.</li>
 <li><b>Verificado con ejemplos publicados.</b> Datos 0.20, 0.05 y 0.10 ppm con OEL de 1 ppm: Categoría 2 con 66.0%, 3 con 22.9% y 4 con 10.9%, igual que Hewett et al. Datos 0.09, 0.13 y 0.34 ppm: 41.3%, 35.0% y 23.8%, igual que el capítulo de AIHA.</li>
 <li><b>Límites.</b> El modelo supone muestras independientes que representan al grupo. No separa la variación entre trabajadores. Apoya la decisión de un higienista industrial cualificado y no la sustituye.</li></ul>`,
+exh2:"Ejemplos ficticios de SEG",exn2:"Cada ejemplo enseña a leer una estadística. Las empresas, las personas y los resultados son inventados. Los límites son los PEL de 8 horas de OSHA.",exl2:"Ejemplo",exgo:"Ver ejemplo",exback:"Volver a mis datos",extag:"Ejemplo ficticio",exmean:"Qué significa cada estadística con estos números",
+mean:(q,u)=>{const v=x=>f(x)+' '+u,C=q.C,B=q.B,c=C.ok,b=(t,x)=>c?`${x} (bayesiana: ${t})`:`${t} (bayesiana)`,x=c?C.x95:B.x95[1],up=c?C.utl:B.x95[2],s=c?C.gsd:B.gsd[1],e=c?C.ef:B.ef[1],m=c?C.am:B.am[1];return[
+['Probabilidad de la categoría: '+q.k+' con '+pc(q.post[q.k]),'La probabilidad de que el percentil 95 verdadero del grupo esté en esa categoría. La primera columna es lo que sabía antes, la segunda lo que dicen los datos y la tercera combina ambas.'],
+['Confianza: '+cpf(1-q.post[4])+' bayesiana'+(c?', '+cpf(C.conf)+' tradicional':''),'Qué tan seguros estamos de que el percentil 95 está bajo el OEL. Se compara con el nivel de 70% o 95% que escogió.'],
+['Media geométrica: '+b(v(B.gm[1]),v(C.gm)),'La exposición típica. Se espera que cerca de la mitad de las exposiciones esté por debajo y la otra mitad por encima.'],
+['GSD: '+b(f(B.gsd[1]),f(C.gsd)),'Cuánto varían las exposiciones. Una GSD de 1 sería ninguna variación. '+(s>3?'Esta pasa de 3, así que el grupo podría mezclar tareas o condiciones distintas.':s<1.5?'Esta es baja: las exposiciones cambian poco de una muestra a otra.':'Esta indica una variación moderada.')],
+['Percentil 95: '+b(v(B.x95[1]),v(C.x95)),`Se estima que 95 de cada 100 exposiciones están bajo este valor. Es cerca de ${f(100*x/q.oel,2)}% del OEL.`],
+['Límite superior del percentil 95: '+b(v(B.x95[2]),v(C.utl)),'Podemos tener 95% de confianza de que el percentil 95 verdadero no pasa de este valor. '+(up<q.oel?'Está bajo el OEL, así que los datos apoyan una exposición aceptable con esa confianza.':x<q.oel?'El percentil 95 está bajo el OEL pero este límite no, así que todavía hay incertidumbre. Más muestras normalmente lo bajan.':'Está sobre el OEL, igual que el percentil 95.')],
+['Fracción de excedencia: '+b(pc(B.ef[1]),pc(C.ef)),e<.001?'Se espera que menos de 1 de cada 1,000 exposiciones pase el OEL.':`Se espera que cerca de ${f(100*e,2)} de cada 100 exposiciones pasen el OEL.`],
+['Media aritmética: '+b(v(B.am[1]),v(C.am)),'La exposición promedio. Ayuda a estimar la dosis a largo plazo. '+(m<q.oel&&x>q.oel?'Aquí está bajo el OEL mientras el percentil 95 lo pasa, así que el promedio solo escondería el problema.':'No muestra qué tan altas llegan a ser las peores exposiciones.')],
+['Intervalo de 90%','Los números debajo de cada estimado. Muestran entre qué valores está probablemente el valor verdadero. Un intervalo ancho indica que hacen falta más muestras.'],
+...(C.swL?[['Ajuste lognormal (prueba W): p '+(C.swL.p<.001?'<0.001':C.swL.p.toFixed(3)),C.swL.p>=.05?'Con p de 0.05 o más no hay evidencia en contra del modelo lognormal. Con pocas muestras la prueba detecta poco.':'Con p menor de 0.05 el modelo lognormal no ajusta, así que verifique si el grupo mezcla tareas.']]:[]),
+...(C.nd?[['No detectados: '+C.nd+' de '+C.n,'Resultados bajo el límite de detección. La columna tradicional usa LOD ÷ √2, y la bayesiana usa la probabilidad de estar bajo el LOD.']]:[])]},
 refs:'Referencias',exl:'Expostats, herramientas bayesianas gratuitas de la Université de Montréal y colaboradores',exn:'Para analizar por trabajador o comparar grupos, use Expostats. Sus resultados difieren algo de estos porque usa otro prior.',exh:'¿Quiere profundizar?'}};
 const REFS=[
  `AIHA Guideline Foundation. <i>Principles of Good Practice: Exposure Assessment Strategies</i>, Section 2, version 5. October 1, 2024. ${LK('https://aiha-assets.sfo2.digitaloceanspaces.com/AIHA/resources/Get-Involved/Pages-from-AIHA-Guideline-Foundation-Principles-of-Good-Practice_Section2.pdf','aiha-assets.sfo2.digitaloceanspaces.com/AIHA/resources/Get-Involved/Pages-from-AIHA-Guideline-Foundation-Principles-of-Good-Practice_Section2.pdf')}`,
@@ -309,21 +343,50 @@ const REFS=[
  `Ibrahim JG, Chen MH. Power prior distributions for regression models. <i>Stat Sci</i> 2000;15(1):46-60. ${LK('https://doi.org/10.1214/ss/1009212673','doi.org/10.1214/ss/1009212673')}`];
 const COURSE='https://www.aiha.org/education/elearning/online-courses/making-accurate-exposure-risk-decisions',EXPO='https://www.expostats.ca/site/en/tools.html';
 const IDS=['model','level','prior','rate','cert','past','wt','seg','oel','unit','data','gl','gu','dl','du'],KEY='peh-bayes-v1',DEF={gl:'0.5',gu:'500',dl:'1.05',du:'4'};
+// Fictitious groups; each one shows how to read a statistic
+const EX=[
+{oel:200,u:'ppm',d:'18 25 31 22 40 28 35 20 46 27',
+ en:["GM, GSD and 95th percentile: a steady group", "Fictitious: Spray painters, toluene", "Ten full-shift samples from painters who do the same job in the same booth. The results are close together, so the GSD is low and the 95th percentile sits not far above the geometric mean."],
+ es:["GM, GSD y percentil 95: un grupo estable", "Ficticio: Pintores con pistola, tolueno", "Diez muestras de turno completo de pintores que hacen el mismo trabajo en la misma cabina. Los resultados se parecen, así que la GSD es baja y el percentil 95 queda no muy por encima de la media geométrica."]},
+{oel:50,u:'µg/m³',d:'9 14 20 11',
+ en:["Upper tolerance limit: few samples", "Fictitious: Concrete finishers, respirable crystalline silica", "Only four samples, all well below the limit. The 95th percentile looks acceptable, but its upper limit (UTL) is above the OEL. Four samples are not enough to be 95% confident."],
+ es:["Límite superior (UTL): pocas muestras", "Ficticio: Terminadores de concreto, sílice cristalina respirable", "Solo cuatro muestras, todas muy por debajo del límite. El percentil 95 parece aceptable, pero su límite superior (UTL) queda sobre el OEL. Cuatro muestras no bastan para tener 95% de confianza."]},
+{oel:5,u:'µg/m³',d:'1.2 2.8 0.9 6.4 2.1 3.7 1.6 4.3',
+ en:["Exceedance fraction and arithmetic mean: the average misleads", "Fictitious: Stainless steel welders, hexavalent chromium", "The average is below the limit, and only one of eight samples is over it. Even so, the exceedance fraction shows that a meaningful share of shifts would go over."],
+ es:["Fracción de excedencia y media aritmética: el promedio engaña", "Ficticio: Soldadores de acero inoxidable, cromo hexavalente", "El promedio está bajo el límite y solo una de ocho muestras lo pasa. Aun así, la fracción de excedencia muestra que una parte importante de los turnos lo pasaría."]},
+{oel:50,u:'µg/m³',d:'4 48 7 39 3 66 6 45',
+ en:["High GSD: a group that mixes tasks", "Fictitious: Maintenance mechanics, lead", "Routine rounds and removal of old paint were sampled as one group. The results fall in two clusters and the GSD is above 3. The next step is to split the group and rate each task by itself."],
+ es:["GSD alta: un grupo que mezcla tareas", "Ficticio: Mecánicos de mantenimiento, plomo", "Se muestrearon como un solo grupo las rondas de rutina y la remoción de pintura vieja. Los resultados forman dos grupos y la GSD pasa de 3. El próximo paso es dividir el grupo y evaluar cada tarea por separado."]},
+{oel:0.75,u:'ppm',d:'<0.02 0.05 <0.02 0.03 0.08 <0.02 0.04 <0.02 0.06 0.03',
+ en:["Non-detects: results below the LOD", "Fictitious: Laboratory technicians, formaldehyde", "Four of ten results are below the limit of detection (LOD) of 0.02 ppm. They are entered as <0.02 and still count."],
+ es:["No detectados: resultados bajo el LOD", "Ficticio: Técnicos de laboratorio, formaldehído", "Cuatro de diez resultados están bajo el límite de detección (LOD) de 0.02 ppm. Se escriben como <0.02 y también cuentan."]},
+{oel:400,u:'ppm',d:'70 95 130',prior:'judg',rate:'2',cert:'hi',
+ en:["Prior from judgment: before, data and final", "Fictitious: Dispensing operators, isopropyl alcohol", "Before sampling, the hygienist rated the group Category 2 with high certainty. There are only three new samples. Compare the three columns: the data alone leave doubt, and the prior reduces it."],
+ es:["Prior por juicio: antes, datos y final", "Ficticio: Operadores de trasvase, alcohol isopropílico", "Antes de muestrear, el higienista clasificó el grupo en Categoría 2 con certeza alta. Hay solo tres muestras nuevas. Compare las tres columnas: los datos solos dejan dudas y el prior las reduce."]},
+{oel:50,u:'µg/m³',d:'17 12 22',prior:'past',past:'14 19 11 24 16 21',wt:'50',
+ en:["Prior from earlier data: old and new samples", "Fictitious: Radiator repair, lead", "Six samples from last year, with the same process and controls, count at 50%. They are added to three new ones. Change the weight and watch the final column move."],
+ es:["Prior con datos anteriores: muestras viejas y nuevas", "Ficticio: Reparación de radiadores, plomo", "Seis muestras del año pasado, con el mismo proceso y controles, cuentan al 50%. Se suman a tres nuevas. Cambie el peso y vea cómo se mueve la columna final."]}];
+// ex: example on screen; mine: the person's own entries, kept while they look at examples
+let ex=-1,mine=null,open=false,touched=true;
+const take=()=>({v:Object.fromEntries([...IDS,...PI.map(e=>e.id)].filter(i=>i!=='model'&&i!=='level').map(i=>[i,$(i).value])),segEdited});
+function banner(){$('exback').hidden=!mine;$('exsay').innerHTML=ex<0?'':`<p><span class="tag">${L.extag}</span> <b>${esc(EX[ex][lang][0])}.</b> ${esc(EX[ex][lang][2])}</p>`}
 let lang='es',summary='',rep=null,segEdited=false,L,draw=null;
 $('five').innerHTML=[0,1,2,3,4].map(i=>`<div><label for="p${i}"></label><input id="p${i}" type="number" min="0" max="100" step="any" inputmode="decimal"></div>`).join('');
 const PI=[0,1,2,3,4].map(i=>$('p'+i));
 const f=(n,d=3)=>!Number.isFinite(n)?'—':n>=1e5||n&&n<1e-4?n.toExponential(1):Number(n.toPrecision(d)).toLocaleString('en-US',{maximumSignificantDigits:d});
+const cpf=p=>p>.999?'>99.9%':p<.001?'<0.1%':(Math.floor(p*1000)/10).toFixed(1)+'%';
 const pc=p=>p<.001?'<0.1%':p>.999?'>99.9%':(100*p).toFixed(1)+'%';
 function preset(){ // shape of the AIHA chapter examples, moved to the chosen category
   const c=+$('rate').value,S=$('cert').value==='lo'?[40,23,7,4,2]:[60,17,3,2,1],r=[0,1,2,3,4].map(i=>S[Math.abs(i-c)]),s=r.reduce((a,b)=>a+b,0),q=r.map(v=>Math.round(100*v/s));
   q[c]+=100-q.reduce((a,b)=>a+b,0);PI.forEach((e,i)=>e.value=q[i])}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntries([...IDS,...PI.map(e=>e.id)].map(i=>[i,$(i).value])),lang,segEdited}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntries([...IDS,...PI.map(e=>e.id)].map(i=>[i,$(i).value])),lang,segEdited,ex,mine}))}catch(e){}}
 function setLang(l){lang=l;L=T[l];document.documentElement.lang=l;document.title=L.title;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
   $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-es').setAttribute('aria-pressed',l==='es');
   [...$('prior').options].forEach((o,i)=>o.textContent=[L.pf,L.pj,L.pp][i]);[...$('level').options].forEach((o,i)=>o.textContent=L.lvl[i]);$('lwhy').innerHTML=L.lwhy;[...$('model').options].forEach((o,i)=>o.textContent=[L.mb,L.mt][i]);[...$('cert').options].forEach((o,i)=>o.textContent=[L.lo,L.hi][i]);
   [...$('rate').options].forEach((o,i)=>o.textContent=i+': '+L.names[i]);
-  PI.forEach((e,i)=>e.previousElementSibling.textContent=L.cat+' '+i);if(!segEdited)$('seg').value=L.seg;
+  PI.forEach((e,i)=>e.previousElementSibling.textContent=L.cat+' '+i);if(ex>=0)$('seg').value=EX[ex][l][1];else if(!segEdited)$('seg').value=L.seg;
+  const xi=$('ex').value||0;$('ex').innerHTML=EX.map((e,i)=>`<option value="${i}">${i+1}. ${esc(e[l][0])}</option>`).join('');$('ex').value=xi;banner();
   $('meth').innerHTML=`${L.meth()}<h2>${L.refs}</h2><ul>${REFS.map(r=>`<li>${r}</li>`).join('')}</ul>`;run()}
 const W=s=>`<p class="warn">${esc(s)}</p>`;
 function fail(m){$('out').innerHTML=`<div class="pan">${W(m)}</div>`;summary='';rep=null;draw=null}
@@ -341,7 +404,7 @@ function run(){
   const B=Core.bayes(past?[old,now]:[now],oel,b,pi);if(!B.ok)return fail(L.eimp);
   const post=d.length?B.post:prior,C=Core.classic(d,oel),k=post.indexOf(Math.max(...post)),only=!d.length;
   // Confidence is rounded down so that it never seems to reach a level it does not
-  const trad=$('model').value==='trad',lev0=+$('level').value,lv=p=>p>=.95?2:p>=.7?1:0,cp=p=>p>.999?'>99.9%':p<.001?'<0.1%':(Math.floor(p*1000)/10).toFixed(1)+'%',cB=1-post[4],cT=C.ok?C.conf:null;
+  const trad=$('model').value==='trad',lev0=+$('level').value,lv=p=>p>=.95?2:p>=.7?1:0,cp=cpf,cB=1-post[4],cT=C.ok?C.conf:null;
   const top=trad?(C.ok?{t:L.est,h:`${C.cat}: ${L.names[C.cat]}`,p:L.cf(cp(cT),lv(cT),lev0)}:{t:L.mt,h:'—',p:L.need}):{t:L.most,h:`${k}: ${L.names[k]} (${pc(post[k])})`,p:L.cf(cp(cB),lv(cB),lev0)+(only?' '+L.only:'')};
   const lev=[[L.th[1],cT],[L.th[2],cB]].map(([a,p])=>[a,p===null?'—':cp(p),...[1,2].map(q=>p===null?'—':lv(p)>=q?L.met:L.nmet)]),levn=(C.ok?L.ctn(f(C.utl70),f(C.utl),u)+' ':'')+L.ctb;
   let h=`<div class="big">${top.t}<b>${top.h}</b><p>${esc(top.p)}</p></div>`;
@@ -364,6 +427,7 @@ function run(){
   const mm=g=>{const o=d.reduce((a,x)=>g(x.v,a.v)?x:a);return(o.nd?'&lt;':'')+f(o.v)},w=s=>s?`${s.p>=.05?L.yes:L.no} (W ${s.W.toFixed(3)}, p ${s.p<.001?'<0.001'.replace('<','&lt;'):s.p.toFixed(3)})`:no,ov=d.filter(x=>!x.nd&&x.v>oel).length;
   dv=[C.n,C.nd,mm((a,b)=>a<b),mm((a,b)=>a>b),`${ov} (${f(100*ov/C.n)}%)`,w(C.swL),w(C.swN)];
   h+=`<div class="pan"><h2>${L.desc}</h2><table><tbody>${L.d.map((t,i)=>`<tr><th scope="row">${t}</th><td>${dv[i]}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<details class="pan" id="mean"${open?' open':''}><summary>${L.exmean}</summary><dl>${L.mean({C,B,k,post,oel},u).map(([a,t])=>`<dt>${esc(a)}</dt><dd>${esc(t)}</dd>`).join('')}</dl></details>`;
   h+=`<div class="plots">${c?`<div class="pan plot"><h2>${L.pp1}</h2><svg id="s1" role="img" aria-label="${L.pp1}"></svg><p class="note">${L.pl1}</p></div>`:''}<div class="pan plot"><h2>${L.pp2}</h2><svg id="s2" role="img" aria-label="${L.pp2}"></svg><p class="note">${L.pl2}</p></div></div>`}
   h+=`<div class="pan"><h2>${L.exh}</h2><p>${LK(COURSE,L.course)}</p><p class="note">${L.coursen}</p><p>${LK(EXPO,L.exl)}</p><p class="note">${L.exn}</p></div>`;
   $('out').innerHTML=h;draw=only?null:()=>plots(C,d,oel,u);if(draw)draw();
@@ -388,12 +452,17 @@ const tip=$('tip');
 $('out').addEventListener('pointermove',e=>{const s=e.target.dataset?.tip;tip.hidden=!s;if(s){tip.textContent=s;tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=e.clientY-34+'px'}});
 $('out').addEventListener('pointerleave',()=>tip.hidden=true);
 let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(run,150)};
-[...IDS,...PI.map(e=>e.id)].forEach(i=>$(i).addEventListener('input',e=>{if(i==='seg')segEdited=true;if(i==='rate'||i==='cert')preset();later()}));
+[...IDS,...PI.map(e=>e.id)].forEach(i=>$(i).addEventListener('input',e=>{if(i!=='model'&&i!=='level'){touched=true;ex=-1;banner()}if(i==='seg')segEdited=true;if(i==='rate'||i==='cert')preset();later()}));
 let wd=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wd){wd=innerWidth;if(draw)draw()}});
 $('lang-en').addEventListener('click',()=>setLang('en'));$('lang-es').addEventListener('click',()=>setLang('es'));
 $('reset').addEventListener('click',()=>{for(const k in DEF)$(k).value=DEF[k];run()});
-$('clear').addEventListener('click',()=>{$('data').value='';$('seg').value='';segEdited=true;run()});
-$('pub').addEventListener('click',()=>{for(const k in DEF)$(k).value=DEF[k];$('prior').value='flat';$('data').value='0.20\n0.05\n0.10';$('oel').value='1';$('unit').value='ppm';$('seg').value='Hewett et al. (2006)';segEdited=true;run()});
+$('clear').addEventListener('click',()=>{$('data').value='';$('seg').value='';segEdited=true;ex=-1;banner();run()});
+const keep=()=>{if(touched)mine=take();touched=false};
+$('exgo').addEventListener('click',()=>{keep();ex=+$('ex').value;const e=EX[ex];for(const k in DEF)$(k).value=DEF[k];$('prior').value=e.prior||'flat';if(e.rate){$('rate').value=e.rate;$('cert').value=e.cert;preset()}if(e.past){$('past').value=e.past.replace(/ /g,'\n');$('wt').value=e.wt}
+  $('seg').value=e[lang][1];segEdited=true;$('oel').value=e.oel;$('unit').value=e.u;$('data').value=e.d.replace(/ /g,'\n');open=true;banner();run()});
+$('exback').addEventListener('click',()=>{for(const i in mine.v)$(i).value=mine.v[i];segEdited=mine.segEdited;if(!segEdited)$('seg').value=L.seg;mine=null;touched=true;ex=-1;open=false;banner();run()});
+$('out').addEventListener('toggle',e=>{if(e.target.id==='mean')open=e.target.open},true);
+$('pub').addEventListener('click',()=>{keep();ex=-1;for(const k in DEF)$(k).value=DEF[k];$('prior').value='flat';$('data').value='0.20\n0.05\n0.10';$('oel').value='1';$('unit').value='ppm';$('seg').value='Hewett et al. (2006)';segEdited=true;banner();run()});
 $('copy').addEventListener('click',e=>{const b=e.currentTarget,done=t=>{b.textContent=t;setTimeout(()=>b.textContent=L.copy,1500)};try{navigator.clipboard.writeText(summary).then(()=>done(L.copied),()=>done(L.cfail))}catch(x){done(L.cfail)}});
 
 // ---- PDF report ----
@@ -450,8 +519,8 @@ $('pdf').addEventListener('click',async e=>{const b=e.currentTarget,say=t=>$('pd
     else{const u=URL.createObjectURL(o.blob),a=document.createElement('a');a.href=u;a.download=o.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
     say(L.pok)}catch(x){say(L.pno)}finally{b.disabled=false}});
 preset();
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const k in s.v)if($(k))$(k).value=s.v[k];segEdited=!!s.segEdited;if(T[s.lang])lang=s.lang}}catch(e){}
-const q=new URLSearchParams(location.search).get('lang');setLang(T[q]?q:lang);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const k in s.v)if($(k))$(k).value=k==='rate'?parseInt(s.v[k])||0:s.v[k];segEdited=!!s.segEdited;if(T[s.lang])lang=s.lang;if(EX[s.ex]){ex=s.ex;open=true}mine=s.mine||null;touched=!mine}}catch(e){}
+const q=new URLSearchParams(location.search).get('lang');setLang(T[q]?q:lang);if(ex>=0)$('ex').value=ex;
 }
 </script>
 <aside id="pehs-feedback" style="max-width:1180px;margin:24px auto 16px;padding:12px 16px;border:1px dashed #8fa3ad;border-radius:10px;font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20Estad%C3%ADstica%20bayesiana">preventehs@gmail.com</a></aside>
