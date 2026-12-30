@@ -40,7 +40,8 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
 td input{min-width:80px}td:nth-child(2) input{min-width:150px}
 #tb button{white-space:nowrap;margin:2px 0}
-.modes{margin-top:14px}.tools{margin:8px 0}
+.modes{margin:14px 8px 0 0;vertical-align:top}#demo{margin-top:14px;vertical-align:top}
+#demobar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:14px;padding:12px 16px;border:2px solid var(--acc);border-radius:10px;background:var(--pan)}#demobar p{flex:1 1 320px;margin:0;font-size:15px}.tools{margin:8px 0}
 .seg{flex-wrap:wrap}
 .warn{color:var(--bad);font-size:14px;font-weight:600;margin:.4rem 0}
 a{color:var(--acc)}
@@ -69,6 +70,8 @@ a{color:var(--acc)}
 </header>
 
 <div class="seg modes noprint" role="group" id="modes"><button type="button" data-mode="work" data-t="mwork"></button><button type="button" data-mode="out" data-t="mout"></button></div>
+<button type="button" id="demo" class="noprint" data-t="demo"></button>
+<div id="demobar" class="noprint" hidden><p><strong data-t="demotag"></strong> <span data-m="demotxt"></span></p><button type="button" id="mine" data-t="mine"></button></div>
 
 <div class="grid">
 <section class="mapcol">
@@ -116,7 +119,7 @@ a{color:var(--acc)}
   <label for="date" data-t="date"></label><input id="date" type="date">
   <div class="work"><label for="meter" data-t="meter"></label><input id="meter" maxlength="100">
   <label for="cal" data-t="cal"></label><input id="cal" maxlength="100"></div>
-  <div class="btns"><button type="button" class="sec" id="clear" data-t="clear"></button><button type="button" class="sec" id="demo" data-t="demo"></button></div>
+  <div class="btns"><button type="button" class="sec" id="clear" data-t="clear"></button></div>
  </div>
 </section>
 </div>
@@ -153,7 +156,7 @@ how:'Click or tap the plan to add a reading. Drag a point to move it; click it t
 level:'Level (dBA)',place:'Location',done:'Done',del:'Delete',png:'Download image (PNG)',print:'Print or save as PDF',csv:'Download data (CSV)',
 h1:'1. Floor plan',file:'Plan or photo of the area',filenote:'JPG or PNG, viewed from above. For a PDF plan, take a screenshot first.',width:'Actual width of the image',unit:'Units',ft:'feet',m:'meters',
 radius:'Reach of each reading:',radnote:'Areas farther than this from every reading stay uncolored, because nothing was measured there.',op:'Color strength',
-h2:'2. Survey details',area:'Facility and area',date:'Date',meter:'Meter (make, model, serial)',cal:'Calibration before and after',clear:'Clear data',demo:'Load example',
+h2:'2. Survey details',area:'Facility and area',date:'Date',meter:'Meter (make, model, serial)',cal:'Calibration before and after',clear:'Clear data',demo:'See a demo',demotag:'Demo with fictitious data.',mine:'Start my own map',demotxt:'A made-up machine shop with nine readings. The compressor (101 dBA) and grinder (97 dBA) create the loudest zones, while packing and the entrance stay below 80. Try it: drag a point or change a level in the table and watch the zones move. Changes to the demo are not kept when you leave it.',demotxt_o:'A made-up site with a generator and a chiller facing a house and a school. Try it: drag the sound wall (B1) or change its height in the table, and watch the level at the house (R1) change. Changes to the demo are not kept when you leave it.',
 h3:'3. Readings',zone:'Zone',tosha:'OSHA reference time',tniosh:'NIOSH reference time',add:'Add reading',edit:'Move on map',
 tnote:'Reference time is how long a person could stay at that constant level before reaching a 100% dose. OSHA: 90 dBA for 8 hours, 5 dB exchange rate. NIOSH: 85 dBA for 8 hours, 3 dB exchange rate.',
 h4:'Limits of this map',lim:'This map is a screening aid. It does not replace personal noise dosimetry or an evaluation by a qualified industrial hygienist. A level on the map is not a worker’s 8-hour exposure: OSHA’s 85 dBA action level and 90 dBA limit apply to time-weighted averages, so time spent in each zone matters. Colors between readings are estimates; walls, machines and reflections are not modeled. Take more readings near sources, at work stations and where the color changes.',
@@ -179,7 +182,7 @@ how:'Haga clic o toque el plano para añadir una lectura. Arrastre un punto para
 level:'Nivel (dBA)',place:'Lugar',done:'Listo',del:'Borrar',png:'Descargar imagen (PNG)',print:'Imprimir o guardar en PDF',csv:'Descargar datos (CSV)',
 h1:'1. Plano',file:'Plano o foto del área',filenote:'JPG o PNG, visto desde arriba. Si el plano está en PDF, haga primero una captura de pantalla.',width:'Ancho real de la imagen',unit:'Unidades',ft:'pies',m:'metros',
 radius:'Alcance de cada lectura:',radnote:'Las áreas más lejanas que esto de toda lectura quedan sin color, porque allí no se midió.',op:'Intensidad del color',
-h2:'2. Datos del estudio',area:'Instalación y área',date:'Fecha',meter:'Sonómetro (marca, modelo, serie)',cal:'Calibración antes y después',clear:'Borrar datos',demo:'Cargar ejemplo',
+h2:'2. Datos del estudio',area:'Instalación y área',date:'Fecha',meter:'Sonómetro (marca, modelo, serie)',cal:'Calibración antes y después',clear:'Borrar datos',demo:'Ver un demo',demotag:'Demo con datos ficticios.',mine:'Empezar mi propio mapa',demotxt:'Un taller de maquinado inventado, con nueve lecturas. El compresor (101 dBA) y la esmeriladora (97 dBA) crean las zonas más ruidosas, mientras que el empaque y la entrada quedan bajo 80. Pruébelo: arrastre un punto o cambie un nivel en la tabla y vea cómo se mueven las zonas. Los cambios al demo no se guardan al salir de él.',demotxt_o:'Un lugar inventado con un generador y un chiller frente a una casa y una escuela. Pruébelo: arrastre el muro acústico (B1) o cambie su altura en la tabla y vea cómo cambia el nivel en la casa (R1). Los cambios al demo no se guardan al salir de él.',
 h3:'3. Lecturas',zone:'Zona',tosha:'Tiempo de referencia OSHA',tniosh:'Tiempo de referencia NIOSH',add:'Añadir lectura',edit:'Mover en el mapa',
 tnote:'El tiempo de referencia es cuánto podría estar una persona en ese nivel constante antes de llegar al 100% de la dosis. OSHA: 90 dBA por 8 horas, tasa de intercambio de 5 dB. NIOSH: 85 dBA por 8 horas, tasa de intercambio de 3 dB.',
 h4:'Límites de este mapa',lim:'Este mapa es una ayuda para evaluación preliminar. No sustituye la dosimetría personal de ruido ni la evaluación de un higienista industrial cualificado. Un nivel en el mapa no es la exposición de 8 horas de un trabajador: el nivel de acción de 85 dBA y el límite de 90 dBA de OSHA aplican a promedios ponderados en el tiempo, así que importa cuánto tiempo se pasa en cada zona. Los colores entre lecturas son estimados; no se modelan paredes, máquinas ni reflexiones. Tome más lecturas cerca de las fuentes, en los puestos de trabajo y donde cambia el color.',
@@ -235,6 +238,7 @@ const recLevel=i=>{const M=model();return M&&M.Q.length?predict(M,M.P[i].x,M.P[i
 function drawPlan(){
  const W=cv.width,H=cv.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
  if(img){ctx.drawImage(img,0,0,W,H);return}
+ if(!st.demo){ctx.strokeStyle='#e3e9ec';ctx.lineWidth=1;ctx.beginPath();for(let q=60;q<W;q+=60){ctx.moveTo(q,0);ctx.lineTo(q,H)}for(let q=60;q<H;q+=60){ctx.moveTo(0,q);ctx.lineTo(W,q)}ctx.stroke();return}
  const r=(x,y,w,h)=>ctx.strokeRect(x*W,y*H,w*W,h*H);
  if(isO()){ctx.fillStyle='#dfe4e7';ctx.fillRect(.5*W,0,.07*W,H);ctx.strokeStyle='#33424c';ctx.lineWidth=3;r(.05,.1,.12,.75);for(const m of [[.7,.12,.09,.12],[.85,.12,.09,.12],[.7,.38,.09,.12],[.85,.38,.09,.12],[.7,.82,.24,.12]])r(...m);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(.535*W,0);ctx.lineTo(.535*W,H);ctx.stroke();ctx.setLineDash([]);return}
  ctx.strokeStyle='#33424c';ctx.lineWidth=6;r(.03,.05,.94,.9);
@@ -274,6 +278,7 @@ function draw(clean){
   const sq=p.t==='q',txt=sq?(Number.isFinite(recLevel(i))?recLevel(i).toFixed(0)+' dBA':'–'):p.t==='s'?'':okv(p)?p.v:'?';ctx.beginPath();if(sq)ctx.rect(x-9*u,y-9*u,18*u,18*u);else ctx.arc(x,y,9*u,0,7);ctx.fillStyle=i===sel&&!clean?'#1f6f8b':'#14202a';ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();
   if(i===sel&&!clean){ctx.beginPath();ctx.arc(x,y,15*u,0,7);ctx.strokeStyle='#1f6f8b';ctx.stroke()}
   const right=x>W*.93;halo(tag(i)+(txt===''?'':': '+txt),x+(right?-16:16)*u,y,20*u,right?'right':'left')});
+ if(st.demo)halo('DEMO',14*u,18*u,20*u,'left');
  if(pend){ctx.beginPath();ctx.arc(pend.x*W,pend.y*H,8*u,0,7);ctx.fillStyle='#1f6f8b';ctx.fill()}
  const w=+st.width;if(w>0){const raw=w/5,m=10**Math.floor(Math.log10(raw)),n=[5,2,1].find(k=>k*m<=raw)*m,l=n/w*W,x=W-l-24*u,y=H-20*u;
   ctx.fillStyle='#fffd';ctx.fillRect(x-12*u,y-34*u,l+24*u,46*u);ctx.fillStyle='#14202a';ctx.fillRect(x,y,l,5*u);halo(n+' '+t(st.unit),x+l/2,y-15*u,18*u)}
@@ -287,13 +292,13 @@ function table(){
  $('tb').innerHTML=st.pts.map((p,i)=>`<tr data-i="${i}"><td>${tag(i)}</td>`+(isO()?`<td>${t('k_'+p.t)}</td><td>${inp('n',p,i)}</td><td>${p.t==='s'?inp('v',p,i,'dBA'):''}</td><td>${p.t==='s'?inp('r',p,i,t('dist')):''}</td><td>${inp('h',p,i,t('height'))}</td><td data-c="res"></td>`:`<td>${inp('n',p,i)}</td><td>${inp('v',p,i,'dBA')}</td><td data-c="z"></td><td data-c="o"></td><td data-c="ni"></td>`)+`<td class="noprint"><button type="button" class="sec" data-a="move">${t('edit')}</button> <button type="button" class="sec" data-a="del" aria-label="${t('del')} ${tag(i)}">${t('del')}</button></td></tr>`).join('');cells()}
 function resTxt(i){if(st.pts[i].t!=='q')return'';const v=recLevel(i);return Number.isFinite(v)?v.toFixed(0)+' dBA'+(st.limit>0?', '+t(Math.round(v)>st.limit?'over':'under'):''):'–'}
 function cells(){[...$('tb').rows].forEach((r,i)=>{const p=st.pts[i],v=p.v,ok=valid(v),c=k=>r.querySelector(`[data-c=${k}]`);if(isO()){c('res').textContent=resTxt(i);return}c('z').textContent=ok?zones()[band(v)]+' dBA':'–';c('o').textContent=ok?oshaTxt(v):'–';c('ni').textContent=ok?dur(niosh(v)):'–'})}
-function meta(){$('meta').textContent=[area(),st.date,...(isO()?[]:[st.meter,st.cal])].filter(Boolean).join(' · ')}
+function meta(){$('demo').hidden=st.demo;$('demobar').hidden=!st.demo;$('meta').textContent=[st.demo?t('demotag'):'',area(),st.date,...(isO()?[]:[st.meter,st.cal])].filter(Boolean).join(' · ')}
 let sv;function save(){clearTimeout(sv);sv=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({mode,...S}));saveFail=false}catch(e){saveFail=true}msg()},300)}
 let raf=0;function refresh(full){if(full)table();else cells();msg();meta();save();if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
 function openEd(i,focus=true){sel=i;const p=st.pts[i],e=$('ed'),b=cv.getBoundingClientRect();e.querySelectorAll('[data-for]').forEach(d=>d.hidden=!d.dataset.for.split(' ').includes(p.t));for(const f of ['v','r','h'])$('ed'+f).value=p[f]??'';$('edn').value=name(p);e.hidden=false;
  e.style.left=Math.max(0,Math.min(b.width-220,p.x*b.width-110))+'px';const y=p.y*b.height;e.style.top=(y>b.height/2&&y>e.offsetHeight+18?y-e.offsetHeight-18:y+18)+'px';if(focus){const q=$(p.t==='r'||p.t==='s'?'edv':'edh');q.focus({preventScroll:true});q.select()}refresh()}
 function closeEd(){$('ed').hidden=true;sel=-1;refresh(true)}
-function del(i){st.pts.splice(i,1);st.demo=false;closeEd()}
+function del(i){st.pts.splice(i,1);closeEd()}
 function addPt(x,y,x2,y2){const u=st.unit==='ft',p=!isO()?{t:'r',v:null}:tool==='s'?{t:'s',v:null,r:u?3:1,h:u?5:1.5}:tool==='q'?{t:'q',h:u?5:1.5}:{t:'b',x2,y2,h:u?10:3};st.pts.push({...p,x,y,n:''});table();openEd(st.pts.length-1)}
 function setF(p,f,s){if(f==='n'){p.n=s;delete p.k}else p[f]=s===''?null:parseFloat(s)}
 function place(x,y){if(isO()&&tool==='b'){if(!pend){pend={x,y};refresh();return}const a=pend;pend=null;if(Math.hypot(a.x-x,a.y-y)<.01){refresh();return}addPt(a.x,a.y,x,y)}else addPt(x,y)}
@@ -321,13 +326,16 @@ F.forEach(f=>$(f).addEventListener('input',e=>{st[f]=NUM.includes(f)?+e.target.v
 function rad(){document.querySelectorAll('.un').forEach(e=>e.textContent='('+t(st.unit)+')');const w=+st.width;$('rout').textContent=w>0?Math.round(st.radius/100*w*10)/10+' '+t(st.unit):st.radius+'%'}
 function fill(){F.forEach(f=>$(f).value=f==='area'?area():st[f]);rad()}
 function load(s){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s})}
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const i=await load(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);img=await load(d);st.src=d;pend=null;imgErr=false;if(st.demo){st.pts=[];st.demo=false}$('ed').hidden=true;sel=-1;size();fill();refresh(true)}catch(_){imgErr=true;msg()}URL.revokeObjectURL(url);e.target.value=''});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const i=await load(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);if(st.demo)await leaveDemo();img=await load(d);st.src=d;pend=null;imgErr=false;$('ed').hidden=true;sel=-1;size();fill();refresh(true)}catch(_){imgErr=true;msg()}URL.revokeObjectURL(url);e.target.value=''});
 function armed(b,k,fn){let on=0;b.addEventListener('click',()=>{if(!on&&!st.demo&&st.pts.length){on=setTimeout(()=>{on=0;b.textContent=t(k)},3000);b.textContent=t('confirm');return}clearTimeout(on);on=0;b.textContent=t(k);fn()})}
-armed($('clear'),'clear',()=>{pend=null;st.pts=[];st.demo=false;fill();closeEd()});
-armed($('demo'),'demo',()=>{pend=null;img=null;st=S[mode]=demoOf(mode);size();fill();closeEd()});
+armed($('clear'),'clear',()=>{if(st.demo)return leaveDemo();pend=null;st.pts=[];fill();closeEd()});
+// The visitor's own map is set aside while the demo is open, and restored on leaving it
+function enterDemo(){if(!st.demo)S['mine_'+mode]=st;S[mode]=demoOf(mode);return setMode(mode)}
+function leaveDemo(){const k='mine_'+mode;S[mode]=S[k]||{...base,demo:false,pts:[]};delete S[k];return setMode(mode)}
+$('demo').addEventListener('click',enterDemo);$('mine').addEventListener('click',leaveDemo);
 function down(blob,n){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-const fname=x=>(L==='es'?'mapa-de-ruido':'noise-map')+(isO()?L==='es'?'-exterior':'-outdoor':'')+(st.date?'-'+st.date:'')+'.'+x;
-$('csv').addEventListener('click',()=>{const q=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},w=+st.width,h=w*cv.height/cv.width,rows=isO()?[[t('limit'),st.limit],[t('ground'),t(st.ground)],[t('hr')+' ('+t(st.unit)+')',st.hr],[t('esto')],[],[...heads(),'X','Y','X2','Y2'],...st.pts.map((p,i)=>[tag(i),t('k_'+p.t),name(p),p.v??'',p.r??'',p.h??'',resTxt(i),(p.x*w).toFixed(1),(p.y*h).toFixed(1),p.t==='b'?(p.x2*w).toFixed(1):'',p.t==='b'?(p.y2*h).toFixed(1):''])]:null,d=[[t('area'),area()],[t('date'),st.date],...(rows||[[t('meter'),st.meter],[t('cal'),st.cal],[],['#',t('place'),'dBA','X ('+t(st.unit)+')','Y ('+t(st.unit)+')',t('zone'),t('tosha'),t('tniosh')],...st.pts.map((p,i)=>{const ok=valid(p.v);return[i+1,name(p),p.v??'',(p.x*w).toFixed(1),(p.y*h).toFixed(1),ok?zones()[band(p.v)]:'',ok?oshaTxt(p.v):'',ok?dur(niosh(p.v)):'']})])];down(new Blob(['\ufeff'+d.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fname('csv'))});
+const fname=x=>(st.demo?'demo-':'')+(L==='es'?'mapa-de-ruido':'noise-map')+(isO()?L==='es'?'-exterior':'-outdoor':'')+(st.date?'-'+st.date:'')+'.'+x;
+$('csv').addEventListener('click',()=>{const q=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},w=+st.width,h=w*cv.height/cv.width,rows=isO()?[[t('limit'),st.limit],[t('ground'),t(st.ground)],[t('hr')+' ('+t(st.unit)+')',st.hr],[t('esto')],[],[...heads(),'X','Y','X2','Y2'],...st.pts.map((p,i)=>[tag(i),t('k_'+p.t),name(p),p.v??'',p.r??'',p.h??'',resTxt(i),(p.x*w).toFixed(1),(p.y*h).toFixed(1),p.t==='b'?(p.x2*w).toFixed(1):'',p.t==='b'?(p.y2*h).toFixed(1):''])]:null,d=[...(st.demo?[[t('demotag')]]:[]),[t('area'),area()],[t('date'),st.date],...(rows||[[t('meter'),st.meter],[t('cal'),st.cal],[],['#',t('place'),'dBA','X ('+t(st.unit)+')','Y ('+t(st.unit)+')',t('zone'),t('tosha'),t('tniosh')],...st.pts.map((p,i)=>{const ok=valid(p.v);return[i+1,name(p),p.v??'',(p.x*w).toFixed(1),(p.y*h).toFixed(1),ok?zones()[band(p.v)]:'',ok?oshaTxt(p.v):'',ok?dur(niosh(p.v)):'']})])];down(new Blob(['\ufeff'+d.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fname('csv'))});
 $('png').addEventListener('click',()=>{draw(true);const W=1200,H=cv.height,o=document.createElement('canvas');o.width=W;o.height=H+190;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,o.height);c.fillStyle='#14202a';c.font='700 30px system-ui,sans-serif';c.fillText(t('ttl_'+mode),24,42,W-48);c.font='18px system-ui,sans-serif';c.fillText($('meta').textContent,24,72,W-48);c.drawImage(cv,0,92);
  let x=24;const y=H+116;c.font='17px system-ui,sans-serif';zones().forEach((z,i)=>{c.fillStyle=`rgb(${COL[i]})`;c.fillRect(x,y,22,22);c.strokeStyle='#14202a';c.strokeRect(x,y,22,22);c.fillStyle='#14202a';c.fillText(z+' dBA',x+30,y+17);x+=192});
  c.font='16px system-ui,sans-serif';c.fillText(t(isO()?'esto':'est')+' Prevent EHS · preventehspr.com',24,H+172,W-48);draw();o.toBlob(b=>down(b,fname('png')))});
@@ -340,8 +348,8 @@ async function setMode(m){mode=m;st=S[m];img=null;imgErr=false;if(st.src)try{con
 $('lang-en').addEventListener('click',()=>lang('en'));$('lang-es').addEventListener('click',()=>lang('es'));
 $('modes').addEventListener('click',e=>{const m=e.target.dataset.mode;if(m&&m!==mode)setMode(m)});
 $('tools').addEventListener('click',e=>{const k=e.target.dataset.tool;if(!k)return;tool=k;pend=null;$('ed').hidden=true;sel=-1;press('tools','tool',tool);refresh()});
-S={work:demoWork(),out:demoOut()};let m0='work';try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const m of ['work','out'])if(s[m]&&Array.isArray(s[m].pts))S[m]={...base,...s[m]};if(s.mode==='out')m0='out'}}catch(e){}
-const Q=new URLSearchParams(location.search),q=Q.get('lang');L=q==='es'||q==='en'?q:(navigator.language||'').startsWith('es')?'es':'en';setMode(Q.get('mode')==='outdoor'?'out':m0);
+S={work:demoWork(),out:demoOut()};let m0='work';try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const m of ['work','out','mine_work','mine_out'])if(s[m]&&Array.isArray(s[m].pts))S[m]={...base,...s[m]};if(s.mode==='out')m0='out'}}catch(e){}
+const Q=new URLSearchParams(location.search),q=Q.get('lang');L=q==='es'||q==='en'?q:(navigator.language||'').startsWith('es')?'es':'en';mode=Q.get('mode')==='outdoor'?'out':m0;st=S[mode];Q.get('demo')==='1'?enterDemo():setMode(mode);
 }
 </script>
 </body>
