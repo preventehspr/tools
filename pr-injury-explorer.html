@@ -41,10 +41,21 @@ p{margin:0}
 .kpi.ok{box-shadow:inset 4px 0 0 var(--ok)}.kpi.warn{box-shadow:inset 4px 0 0 var(--warn)}.kpi.bad{box-shadow:inset 4px 0 0 var(--bad)}
 .searchbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px}
 .searchbar input{flex:1 1 260px;min-width:0;font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font:600 .85rem var(--body);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
+.catpick{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.88rem}
+.catpick select{font:600 .95rem var(--body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;cursor:pointer;max-width:100%}
+.howto ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sugg .note{margin-right:4px}
+.ask form{display:flex;gap:8px;flex-wrap:wrap}
+.ask input{flex:1 1 260px;min-width:0;font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+.go{font:700 .95rem var(--body);border:0;border-radius:10px;padding:8px 18px;min-height:40px;background:var(--fg);color:var(--bg);cursor:pointer}
+#ans{display:grid;gap:8px;border:1px solid var(--line);border-left:4px solid var(--s1);border-radius:10px;background:var(--surface-2);padding:12px}
+#ai-msg:empty{display:none}
+#ans ul{margin:0;padding-left:18px;display:grid;gap:4px}
+#sec-table,#sec-cards{scroll-margin-top:130px}
+.chip{min-height:32px;font:600 .85rem var(--body);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
 .note{font-size:.83rem;color:var(--muted)}
 svg.chart{width:100%;height:auto;display:block;overflow:visible}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.82rem;color:var(--muted)}
@@ -91,10 +102,30 @@ footer a{color:var(--s1)}
   <section class="w c3 kpi ok"><span class="lbl" data-es="Muertes relacionadas con el trabajo, 2024">Work-related deaths, 2024</span><b>22</b><span class="pill ok" data-es="▼ 1 menos que en 2023">▼ 1 fewer than 2023</span><span class="sub" data-es="82 muertes de 2021 a 2024">82 deaths from 2021 to 2024</span></section>
   <section class="w c3 kpi warn"><span class="lbl" data-es="Tasa de lesiones y enfermedades, 2024">Injury and illness rate, 2024</span><b>2.5</b><span class="pill warn" data-es="▲ Sobre EE. UU. (2.3)">▲ Above U.S. (2.3)</span><span class="sub" data-es="Casos por cada 100 trabajadores a tiempo completo, industria privada">Cases per 100 full-time workers, private industry</span></section>
 
+  <section class="w c12 ask">
+    <h2 data-es="Pregunte a los datos">Ask the data</h2>
+    <form id="ask"><input id="aq" type="text" maxlength="300" autocomplete="off" placeholder="E.g. How many construction deaths were there in 2023?" data-ph-es="Ej. ¿Cuántas muertes hubo en construcción en 2023?"><button class="go" type="submit" data-es="Preguntar">Ask</button></form>
+    <div class="sugg" id="aex"></div>
+    <div id="ans" role="status" hidden></div>
+    <div class="sugg"><span class="note" data-es="Para preguntas más complejas, llévela con estos datos a su propia IA:">For harder questions, take yours and this data to your own AI:</span><span class="sugg" id="ai"></span></div>
+    <p id="ai-msg" role="status"></p>
+    <p class="note"><span data-es="La respuesta de esta página sale solo de la tabla del BLS, sin IA. Los botones copian su pregunta con los datos y abren esa IA con su cuenta; algunas la envían enseguida. En Gemini hay que pegarla. No incluya información confidencial y verifique lo que la IA conteste.">Answers on this page come only from the BLS table, with no AI. The buttons copy your question with the data and open that AI with your own account; some send it right away. In Gemini you need to paste it. Leave out confidential information, and check what the AI answers.</span></p>
+  </section>
+
+  <section class="w c12 howto">
+    <h2 data-es="Cómo buscar">How to search</h2>
+    <ol>
+      <li data-es="Elija una categoría en el menú <strong>Mostrar</strong>, o deje <strong>Todo</strong>.">Choose a category in the <strong>Show</strong> menu, or leave it on <strong>All</strong>.</li>
+      <li data-es="Escriba una sola palabra o frase corta, en español o en inglés. No hacen falta los acentos.">Type one word or a short phrase, in English or Spanish.</li>
+      <li data-es="Vea las muertes por año en la tabla, y los riesgos y controles en las tarjetas al final.">See deaths by year in the table, and risks and controls in the cards near the end.</li>
+    </ol>
+    <div class="sugg"><span class="note" id="sugg-lbl"></span><span class="sugg" id="sugg" role="group" aria-labelledby="sugg-lbl"></span></div>
+  </section>
+
   <div class="w c12 searchbar" role="search">
     <input id="q" type="search" placeholder="Search occupation, industry, injury, or risk factor (e.g. heat, falls, repair)" data-ph-es="Busque ocupación, industria, lesión o factor de riesgo (ej. calor, caídas, reparación)" aria-label="Search">
-    <div class="chips" id="chips"></div>
-    <span class="note" id="count"></span>
+    <label class="catpick"><span data-es="Mostrar">Show</span><select id="cat"></select></label>
+    <span class="note" id="count" role="status"></span>
   </div>
 
   <section class="w c5">
@@ -113,7 +144,7 @@ footer a{color:var(--s1)}
     <div class="bars" id="rates"></div>
   </section>
 
-  <section class="w c12">
+  <section class="w c12" id="sec-table">
     <div class="wh"><h2 data-es="Desglose por ocupación, industria, evento y trabajador">Breakdown by occupation, industry, event, and worker</h2><span class="note" id="rows"></span></div>
     <div class="tablewrap"><table id="t-data"><thead><tr><th data-es="Categoría">Category</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th data-es="Tendencia">Trend</th><th data-es="Estado">Status</th></tr></thead><tbody></tbody></table></div>
     <p class="note" data-es='Número de lesiones fatales (CFOI). “–” significa que no se publicó. El estado compara el primer y el último año publicados: <span class="pill bad">▲ En aumento</span> <span class="pill warn">→ Poco cambio</span> <span class="pill ok">▼ En descenso</span>'>Fatal injury counts (CFOI). “–” means not published. Status compares the first and last published years: <span class="pill bad">▲ Rising</span> <span class="pill warn">→ Little change</span> <span class="pill ok">▼ Falling</span></p>
@@ -142,7 +173,7 @@ footer a{color:var(--s1)}
     </ul>
   </section>
 
-  <section class="w c12">
+  <section class="w c12" id="sec-cards">
     <div class="wh"><h2 data-es="Factores de riesgo y controles">Risk factors and controls</h2><span class="note" id="rcount"></span></div>
     <p class="note" data-es="Guía de prevención preparada por Prevent EHS a base de prácticas reconocidas de higiene industrial y seguridad. No son datos del BLS.">Prevention guidance prepared by Prevent EHS, based on recognized industrial hygiene and safety practice. It is not BLS data.</p>
     <div class="cards" id="cards"></div>
@@ -235,7 +266,7 @@ const NES={'Management, business, science, and arts':'Gerencia, negocios, cienci
 'Violent acts (persons or animals)':'Actos violentos (personas o animales)','Transportation incidents':'Incidentes de transporte','Falls, slips, and trips':'Caídas, resbalones y tropiezos','Exposure to harmful substances or environments':'Exposición a sustancias o ambientes nocivos','Fires and explosions':'Incendios y explosiones','Contact with objects and equipment':'Contacto con objetos y equipos',
 'All workers':'Todos los trabajadores','Wage and salary workers':'Trabajadores asalariados','Self-employed':'Trabajadores por cuenta propia','Men':'Hombres','Age 25 to 34':'Edad 25 a 34','Age 35 to 44':'Edad 35 a 44','Age 45 to 54':'Edad 45 a 54','Age 55 to 64':'Edad 55 a 64',
 'Violent acts':'Actos violentos','Transportation':'Transporte','Exposure':'Exposición','Falls':'Caídas',
-'All':'Todo','Occupation':'Ocupación','Industry':'Industria','Event':'Evento','Injury':'Lesión','Worker':'Trabajador','Event or exposure':'Evento o exposición',
+'All':'Todo','Occupation':'Ocupación','Industry':'Industria','Event':'Evento','Injury':'Lesión','Worker':'Trabajador','Event or exposure':'Evento o exposición','Age':'Edad',
 'Manufacturing and production':'Manufactura y producción','Overexertion and musculoskeletal injuries':'Sobreesfuerzo y lesiones musculoesqueléticas','Heat-related illness':'Enfermedades por calor',
 'Total recordable':'Total registrable','DART':'DART','Days away':'Días fuera','Other recordable':'Otros registrables'};
 const N=t=>LANG==='es'?(NES[t]??t):t;
@@ -320,16 +351,163 @@ function render(){
     html+=`<tr class="grp"><td colspan="7">${N(g==='Event'?'Event or exposure':g)}</td></tr>`;
     for(const r of list){rows++;html+=`<tr class="${r[2]?'sub':''}"><td>${hl(N(r[0]),q)}</td>${r[1].map(v=>v==null?'<td class="na">–</td>':`<td>${v}</td>`).join('')}<td>${spark(r[1])}</td><td>${status(r[1])}</td></tr>`}}
   body.innerHTML=html||`<tr><td colspan="7" class="empty">${T('No published BLS rows match. Try a broader term, or check the risk factor cards below.','Ninguna fila publicada del BLS coincide. Pruebe un término más amplio o revise las tarjetas de factores de riesgo más abajo.')}</td></tr>`;
-  $('#rows').textContent=rows+T(' rows',' filas');$('#count').textContent=rows+T(' table rows',' filas en la tabla');
+  $('#rows').textContent=rows+T(' rows',' filas');
   const loc=r=>LANG==='es'?{t:N(r.t),inj:RES[r.t].inj,rf:RES[r.t].rf,ctl:RES[r.t].ctl}:r;
   const cards=RISKS.filter(r=>(cat==='All'||r.cat===cat)&&(!q||fold([r.t,r.tags,r.inj,r.rf,r.ctl,N(r.t),NES[r.t]||'',RES[r.t].tags,RES[r.t].inj,RES[r.t].rf,RES[r.t].ctl].join(' ')).includes(q)));
   $('#cards').innerHTML=cards.map(r0=>{const r=loc(r0);return `<article class="card"><h3>${hl(r.t,q)}<span class="tag">${N(r0.cat)}</span></h3><dl><dt class="i">${T('Injuries and outcomes','Lesiones y consecuencias')}</dt><dd>${hl(r.inj,q)}</dd><dt class="r">${T('Risk factors','Factores de riesgo')}</dt><dd>${hl(r.rf,q)}</dd><dt class="c">${T('Controls','Controles')}</dt><dd>${hl(r.ctl,q)}</dd></dl></article>`}).join('')||`<p class="empty">${T('No risk factor cards match this search.','Ninguna tarjeta de factores de riesgo coincide con esta búsqueda.')}</p>`;
   $('#rcount').textContent=cards.length+T(' topics',' temas');
+  $('#count').textContent=rows+(rows===1?T(' table row',' fila en la tabla'):T(' table rows',' filas en la tabla'))+' · '+cards.length+(cards.length===1?T(' topic',' tema'):T(' topics',' temas'));
+  document.querySelectorAll('#sugg .chip').forEach(b=>b.setAttribute('aria-pressed',fold(b.dataset.q)===q));
+  return {rows,cards:cards.length};
 }
 const CATS=['All','Occupation','Industry','Event','Injury','Worker'];
-function renderChips(){$('#chips').innerHTML=CATS.map(c=>`<button class="chip" type="button" aria-pressed="${c===cat}" data-c="${c}">${N(c)}</button>`).join('')}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+// Suggested searches per category, [English, Spanish]. Each one must return at least one table row or card.
+const SUGG={
+  All:[['heat','calor'],['falls','caídas'],['violence','violencia'],['electrocution','electrocución'],['forklift','montacargas'],['confined space','espacio confinado'],['construction','construcción'],['repair','reparación']],
+  Occupation:[['construction','construcción'],['repair','reparación'],['food','alimentos'],['drivers','conductores'],['sales','ventas'],['security guards','guardias de seguridad']],
+  Industry:[['manufacturing','manufactura'],['construction','construcción'],['government','gobierno'],['retail','detal'],['food services','servicios de alimentos'],['pharmaceutical','farmacéutica']],
+  Event:[['violent','violentos'],['falls','caídas'],['ladder','escalera'],['chemical','químico'],['electrocution','electrocución'],['machinery','maquinaria']],
+  Injury:[['heat','calor'],['back','espalda'],['sprains','esguinces'],['lifting','levantamiento'],['dehydration','deshidratación']],
+  Worker:[['self-employed','cuenta propia'],['wage and salary','asalariados'],['age 25','edad 25'],['age 55','edad 55']]
+};
+function renderMenu(){
+  $('#cat').innerHTML=CATS.map(c=>`<option value="${c}"${c===cat?' selected':''}>${N(c)}</option>`).join('');
+  $('#sugg-lbl').textContent=cat==='All'?T('Try a search:','Pruebe una búsqueda:'):T('Try a search in ','Pruebe una búsqueda en ')+N(cat)+':';
+  $('#sugg').innerHTML=SUGG[cat].map(x=>`<button class="chip" type="button" aria-pressed="false" data-q="${T(...x)}">${T(...x)}</button>`).join('');
+}
+$('#cat').addEventListener('change',e=>{cat=e.target.value;renderMenu();render()});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(b.getAttribute('aria-pressed')==='true'){$('#q').value='';render();return}
+  $('#q').value=b.dataset.q;const n=render();
+  $(n.rows?'#sec-table':'#sec-cards').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 $('#q').addEventListener('input',render);
+/* Ask the data: rule-based answers from DATA and RATES only. Unknown words are reported, never guessed. */
+const RATES=[ // [en, es, pattern, PR by year, U.S. by year, is it a rate?]
+  ['DART rate','Tasa DART',/\bdart\b/,{2023:'1.9',2024:'1.8'},{2023:'1.5'},1],
+  ['Days away from work, rate','Días fuera del trabajo, tasa',/\b(days? away|dias? fuera|lost ?time|tiempo perdido)\b/,{2023:'1.9'},{2023:'0.9'},1],
+  ['Cases with days away from work','Casos con días fuera del trabajo',/\b(days? away|dias? fuera|lost ?time|tiempo perdido)\b/,{2023:'11,300'},{2023:'946,500'},0],
+  ['Total recordable cases, rate','Total de casos registrables, tasa',null,{2023:'2.5',2024:'2.5'},{2023:'2.4',2024:'2.3'},1],
+  ['Total recordable cases','Total de casos registrables',null,{2023:'15,400',2024:'15,500'},{2023:'2,569,000',2024:['about 2.5 million','cerca de 2.5 millones']},0]
+];
+const ALIAS=[ // pattern on accent-free lowercase text -> rows [group, name]
+  [/\b(violen\w*|homicid\w*|asalt\w*|agresi\w*|assault\w*|murder\w*|shooting\w*)\b/,[['Event','Violent acts (persons or animals)']]],
+  [/\b(vehic\w*|choques?|crash\w*|traffic|trafico|incidentes? de transporte|transportation incidents?)\b/,[['Event','Transportation incidents']]],
+  [/\b(transport\w*)\b/,[['Event','Transportation incidents'],['Occupation','Transportation and material moving'],['Industry','Transportation and warehousing']]],
+  [/\b(caidas?|falls?|slips?|trips?|resbal\w*|tropiez\w*)\b/,[['Event','Falls, slips, and trips']]],
+  [/\b(exposure\w*|exposicion\w*|sustancias?( nocivas?)?|(harmful )?substances?)\b/,[['Event','Exposure to harmful substances or environments']]],
+  [/\b(calor|heat|electrocu\w*|electric\w*|quimic\w*|chemical\w*|(espacios? )?confinados?|confined( spaces?)?|sobredosis|overdos\w*)\b/,[['Event','Exposure to harmful substances or environments']],1],
+  [/\b(incendios?|fuegos?|explosion\w*|fires?)\b/,[['Event','Fires and explosions']]],
+  [/\b(contacto?( con)?( objetos?)?( y)?( equipos?)?|contact with objects?( and equipment)?)\b/,[['Event','Contact with objects and equipment']]],
+  [/\b(construccion|construction)\b/,[['Industry','Construction'],['Occupation','Construction and extraction']]],
+  [/\b(manufactura\w*|manufactur\w*|fabricas?|factory|factories)\b/,[['Industry','Manufacturing']]],
+  [/\b(produccion|production)\b/,[['Occupation','Production']]],
+  [/\b(mantenimiento|maintenance|reparacion\w*|repairs?|instalacion\w*|installation|mecanicos?|mechanics?)\b/,[['Occupation','Installation, maintenance, and repair']]],
+  [/\b(alimentos?|foods?|restaurantes?|restaurants?|cocin\w*|kitchens?|hotel\w*|alojamiento|accommodation)\b/,[['Occupation','Food preparation and serving'],['Industry','Accommodation and food services']]],
+  [/\b(policias?|police|guardias?|guards?|servicios? de proteccion|protective services?|bomberos?|firefighters?)\b/,[['Occupation','Protective service']]],
+  [/\b(al por mayor|wholesale)\b/,[['Industry','Wholesale trade']]],
+  [/\b(detal|retail)\b/,[['Industry','Retail trade']]],
+  [/\b(ventas|sales)\b/,[['Occupation','Sales and related']]],
+  [/\b(oficinas?|offices?)\b/,[['Occupation','Office and administrative support']]],
+  [/\b(educa\w*|escuelas?|schools?)\b/,[['Industry','Educational services']]],
+  [/\b(gobierno estatal|state government)\b/,[['Industry','State government']]],
+  [/\b(gobiernos? municipal(es)?|municipios?|local government|municipal\w*)\b/,[['Industry','Local government']]],
+  [/\b(gobierno federal|federal government)\b/,[['Industry','Federal government']]],
+  [/\b(gobierno|government)\b/,[['Industry','Government']]],
+  [/\b(industria privada|empresa privada|private industry|private sector|sector privado)\b/,[['Industry','Private industry']]],
+  [/\b((por )?cuenta propia|self[- ]employed)\b/,[['Worker','Self-employed']]],
+  [/\b(asalariad\w*|wage( and salary)?|salary)\b/,[['Worker','Wage and salary workers']]],
+  [/\b(hombres?|men|male)\b/,[['Worker','Men']]],
+  [/\b(25( a| to| y|-) ?34)\b/,[['Worker','Age 25 to 34']]],[/\b(35( a| to| y|-) ?44)\b/,[['Worker','Age 35 to 44']]],
+  [/\b(45( a| to| y|-) ?54)\b/,[['Worker','Age 45 to 54']]],[/\b(55( a| to| y|-) ?64)\b/,[['Worker','Age 55 to 64']]]
+];
+const RX={
+  most:/\b(principal(es)?|leading|main|top|most|highest|mayor(es)?|mas|common|comun(es)?|frecuentes?|peligros[ao]s?|dangerous|deadliest|lider\w*)\b/g,
+  whichYear:/\b(que|cual|en que|which|what)( fue)?( el)? (ano|year)s?\b/g,
+  why:/\b(por que|porque|why|como (prevenir|evitar|reducir)|how (to|can|do)|preven\w*|evitar|porcentajes?|percent\w*|proporcion|promedio|average|menos|menor|fewest|least|lowest|pronostic\w*|predic\w*|costos?|costs?)\b/,
+  rate:/\b(tasas?|rates?|dart|trir|registrables?|recordables?|no fatal(es)?|nonfatal|non-fatal|lesiones|lesion|injur\w*|enfermedad\w*|illness\w*|dias? fuera|days? away|lost ?time|tiempo perdido)\b/g,
+  death:/\b(muertes?|murieron|muertos?|muert[ao]s?|fallecid\w*|fallecieron|deaths?|died|die|dead|kill\w*|fatal(es|ities|ity|idades|idad)?)\b/g,
+  us:/\b(estados unidos|ee\.? ?uu\.?|eeuu|united states|u\.?s\.?a?|national|nacional)\b/g,
+  occ:/\b(ocupacion(es)?|occupations?|puestos?|jobs?|oficios?)\b/g, ind:/\b(industrias?|industry|industries|sector(es)?)\b/g, age:/\b(edad(es)?|ages?|grupos? de edad|age groups?)\b/g
+};
+const STOP=new Set(('a al an and are as at by con cual cuales cuanta cuantas cuanto cuantos cada caso casos case cases causa causas cause causes causaron caused comparar compare compared compara comparado comparison con cuando de del desde did do does el en entre es esta este esto event evento eventos events for from fue fueron from fueron ha han has hasta have hay how hubo i in is isla island it la las lo los many me much number numero cantidad ocurrieron ocurren occurred of on or o para pr puerto rico por que se segun show muestre dime digame tell since son su sus the there tiene tienen tuvo to total totales todos todas all trabajo trabajar trabajadores trabajador laboral laborales trend trends tendencia tendencias tenido un una vs versus was we were what when which who with work workers worker workplace work-related relacionadas relacionados y ano anos year years annual anual rising falling subiendo bajando aumentado aumentaron aumento bajado bajaron increased decreased up down gone over time tiempo hombre dan da mata matan cifras datos data bls between during durante across cuales sobre about than related had have be been being going go people person persons personas gente aged year-old our we us nuestra nuestro nuestras nuestros ours higher lower high low alta alto altas altos baja bajo subido subio sube suben bajo bajan crecido growing risen rose fell get getting better worse mejor peor muere mueren morir accidentes accidente accident accidents si es sera como please favor quiero saber know want would could puede puedo can you happened happen paso sufrieron suffered').split(' '));
+const rowOf=(g,n)=>DATA[g].find(x=>x[0]===n);
+const yv=(vals,yrs)=>yrs.map(y=>{const v=vals[YEARS.indexOf(y)];return `${y}: <b>${v==null?T('not published','no publicado'):v}</b>`}).join(' · ');
+function trendText(vals){const k=vals.map((v,i)=>[v,YEARS[i]]).filter(x=>x[0]!=null);if(k.length<2)return '';const [a,b]=[k[0],k[k.length-1]];
+  return T(`From ${a[1]} to ${b[1]}: ${a[0]} to ${b[0]}.`,`De ${a[1]} a ${b[1]}: de ${a[0]} a ${b[0]}.`)}
+function answer(raw){
+  const fold0=fold(raw).replace(/[¿?¡!,;:"“”()]/g,' ').replace(/\s+/g,' ').trim();let t=' '+fold0+' ';
+  const no=(why)=>({ok:false,html:`<p>${why}</p>`});
+  if(!fold0)return no(T('Type a question first.','Escriba una pregunta primero.'));
+  const HELP=T('This page can answer about deaths by event, occupation, industry, or worker, and nonfatal rates. Try one of the examples, or take the question to your AI below.','Esta página contesta sobre muertes por evento, ocupación, industria o trabajador, y tasas no fatales. Pruebe un ejemplo o lleve la pregunta a su IA más abajo.');
+  const NOTA=T('BLS suppresses small counts, so “not published” does not mean zero.','El BLS suprime cifras pequeñas, por lo que “no publicado” no significa cero.');
+  const ally=[...new Set((t.match(/\b(19|20)\d\d\b/g)||[]).map(Number))].sort();
+  const bad=ally.filter(y=>!YEARS.includes(y));
+  if(bad.length)return no(T(`This tool has data from 2021 to 2024 only, so it cannot answer about ${bad.join(', ')}.`,`Esta herramienta solo tiene datos de 2021 a 2024, así que no puede contestar sobre ${bad.join(', ')}.`));
+  let yrs=ally.length?ally:YEARS;
+  if(ally.length===2&&/\b(a|to|al|hasta|through|until|-)\b/.test(t.slice(t.indexOf(ally[0])+4,t.indexOf(ally[1]))))yrs=YEARS.filter(y=>y>=ally[0]&&y<=ally[1]);
+  if(RX.why.test(t))return no(T('That question needs more than the published counts. ','Esa pregunta necesita más que las cifras publicadas. ')+HELP);
+  const has=k=>{RX[k].lastIndex=0;return RX[k].test(t)};
+  const whichYear=has('whichYear'),most=has('most'),death=has('death'),us=has('us'),isRate=has('rate'),occ=has('occ'),ind=has('ind'),age=has('age');
+  // rows named in the question
+  let rest=t.replace(/\b20\d\d\b/g,' ').replace(RX.whichYear,' ');const rows=[];let indirect=false;
+  for(const [rx,rs,ind2] of ALIAS){const g=new RegExp(rx.source,'g');if(!g.test(rest))continue;rest=rest.replace(new RegExp(rx.source,'g'),' ');if(ind2)indirect=true;
+    rs.forEach(x=>{if((occ&&x[0]==='Industry')||(ind&&!occ&&x[0]==='Occupation'))return;if(!rows.some(y=>y[1]===x[1]))rows.push(x)})}
+  for(const k of ['most','rate','death','us','occ','ind','age'])rest=rest.replace(RX[k],' ');
+  const unknown=rest.split(/[^a-z0-9ñ-]+/).filter(w=>w.length>1&&!STOP.has(w));
+  const warn=unknown.length?`<p class="note">${T('Not taken into account: ','No se tomó en cuenta: ')}“${unknown.map(esc).join('”, “')}”.</p>`:'';
+  // nonfatal rates
+  if(isRate&&!death){
+    if(unknown.length)return no(T('I did not recognize: ','No reconocí: ')+'“'+unknown.map(esc).join('”, “')+'”. '+HELP);
+    if(rows.length||occ||ind||age)return no(T('Nonfatal figures here are for all private industry in Puerto Rico, with no breakdown. ','Las cifras no fatales aquí son de toda la industria privada de Puerto Rico, sin desglose. ')+HELP);
+    const ry=yrs.filter(y=>y>=2023);if(!ry.length)return no(T('The nonfatal figures here are for 2023 and 2024 only.','Las cifras no fatales aquí son solo de 2023 y 2024.'));
+    if(most||whichYear)return no(HELP);
+    let ms=RATES.filter(m=>m[2]&&m[2].test(t));if(!ms.length)ms=RATES.filter(m=>!m[2]);
+    if(/\b(tasas?|rates?|trir)\b/.test(t)&&ms.some(m=>m[5]))ms=ms.filter(m=>m[5]);
+    const val=v=>v==null?T('not available here','no disponible aquí'):Array.isArray(v)?T(...v):v;
+    return {ok:true,html:`<p><strong>${T('Nonfatal injuries and illnesses, private industry','Lesiones y enfermedades no fatales, industria privada')}</strong></p><ul>${ms.map(m=>`<li>${T(m[0],m[1])}: ${ry.map(y=>`${y}: Puerto Rico <b>${val(m[3][y])}</b>, ${T('U.S.','EE. UU.')} <b>${val(m[4][y])}</b>`).join(' · ')}</li>`).join('')}</ul><p class="note">${T('Rates are cases per 100 full-time workers.','Las tasas son casos por cada 100 trabajadores a tiempo completo.')}${yrs.some(y=>y<2023)&&ally.length?' '+T('2021 and 2022 are not in this tool.','2021 y 2022 no están en esta herramienta.'):''}</p>`}}
+  if(us)return no(T('The deaths in this tool are for Puerto Rico only. The U.S. comparison covers nonfatal rates. ','Las muertes en esta herramienta son solo de Puerto Rico. La comparación con EE. UU. cubre las tasas no fatales. ')+HELP);
+  if(death&&/\b(tasas?|rates?)\b/.test(t))return no(T('This tool has the number of deaths, not a death rate per worker. ','Esta herramienta tiene el número de muertes, no una tasa de muertes por trabajador. ')+HELP);
+  // which year had the most
+  if(whichYear){
+    if(unknown.length)return no(T('I did not recognize: ','No reconocí: ')+'“'+unknown.map(esc).join('”, “')+'”. '+HELP);
+    if(!most)return no(HELP);
+    const rs=rows.length?rows:[['Worker','All workers']];
+    return {ok:true,html:`<ul>${rs.map(([g,n])=>{const v=rowOf(g,n)[1];const k=v.filter(x=>x!=null);if(!k.length)return `<li>${N(n)}: ${T('not published in any year','no publicado en ningún año')}</li>`;const m=Math.max(...k);return `<li><strong>${n==='All workers'?T('All deaths','Todas las muertes'):`${N(n)} (${N(g)})`}</strong>: ${YEARS.filter((y,i)=>v[i]===m).join(', ')}, ${T('with','con')} <b>${m}</b>. ${yv(v,YEARS)}</li>`}).join('')}</ul><p class="note">${T('Among published years. ','Entre los años publicados. ')}${NOTA}</p>`}}
+  if(rows.length){
+    return {ok:true,html:`${indirect?`<p>${T('BLS does not publish that cause separately for Puerto Rico in this data. The closest category is:','El BLS no publica esa causa por separado para Puerto Rico en estos datos. La categoría más cercana es:')}</p>`:''}<p><strong>${T('Work-related deaths','Muertes relacionadas con el trabajo')}</strong></p><ul>${rows.map(([g,n])=>{const v=rowOf(g,n)[1];return `<li>${N(n)} (${N(g)}): ${yv(v,yrs)}${ally.length?'':'. '+trendText(v)}</li>`}).join('')}</ul>${warn}<p class="note">${NOTA}</p>`}}
+  if(unknown.length)return no(T('I did not recognize: ','No reconocí: ')+'“'+unknown.map(esc).join('”, “')+'”. '+HELP);
+  // ranking
+  if(most||occ||ind||age){const g=occ?'Occupation':ind?'Industry':age?'Worker':'Event';
+    const pool=DATA[g].filter(x=>g==='Event'||(g==='Worker'?x[0].startsWith('Age'):x[2]));
+    const li=yrs.map(y=>{const i=YEARS.indexOf(y);const p=pool.filter(x=>x[1][i]!=null);if(!p.length)return `<li>${y}: ${T('not published','no publicado')}</li>`;const m=Math.max(...p.map(x=>x[1][i]));
+      return `<li>${y}: ${p.filter(x=>x[1][i]===m).map(x=>`<strong>${N(x[0])}</strong>`).join(T(' and ',' y '))}, <b>${m}</b> ${m===1?T('death','muerte'):T('deaths','muertes')}</li>`}).join('');
+    return {ok:true,html:`<p><strong>${T('Most deaths by ','Más muertes por ')}${N(g==='Event'?'Event or exposure':g==='Worker'?'Age':g).toLowerCase()}</strong></p><ul>${li}</ul><p class="note">${T('Among published figures only; another category could be higher. ','Solo entre las cifras publicadas; otra categoría podría ser mayor. ')}${NOTA}</p>`}}
+  if(death){const v=rowOf('Worker','All workers')[1],sum=yrs.reduce((a,y)=>a+v[YEARS.indexOf(y)],0);
+    return {ok:true,html:`<p><strong>${T('Work-related deaths in Puerto Rico','Muertes relacionadas con el trabajo en Puerto Rico')}</strong></p><p>${yv(v,yrs)}${yrs.length>1?`. ${T('Total','Total')}: <b>${sum}</b>`:''}</p>`}}
+  return no(HELP);
+}
+const AEX=[['What was the leading cause of death in 2024?','¿Cuál fue la causa principal de muerte en 2024?'],['How many construction deaths were there in 2023?','¿Cuántas muertes hubo en construcción en 2023?'],['Which occupation had the most deaths?','¿Qué ocupación tuvo más muertes?'],['How does our injury rate compare with the U.S.?','¿Cómo compara nuestra tasa de lesiones con EE. UU.?'],['Which year had the most deaths?','¿Qué año tuvo más muertes?']];
+function ask(){const a=answer($('#aq').value);$('#ans').innerHTML=a.html;$('#ans').hidden=false}
+$('#ask').addEventListener('submit',e=>{e.preventDefault();ask()});
+$('#aex').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#aq').value=b.textContent;ask()});
+const AI=[['Claude','https://claude.ai/new','q'],['ChatGPT','https://chatgpt.com/','q'],['Gemini','https://gemini.google.com/app'],['Copilot','https://copilot.microsoft.com/','q']];
+function aiPrompt(){const L=(en,es)=>T(en,es);
+  const d=Object.keys(DATA).map(g=>`${N(g)}:\n`+DATA[g].map(x=>`${N(x[0])}: ${x[1].map(v=>v??'-').join(',')}`).join('\n')).join('\n');
+  const val=v=>v==null?'-':Array.isArray(v)?T(...v):v;
+  const r=RATES.map(m=>`${T(m[0],m[1])}: PR ${val(m[3][2023])}, ${val(m[3][2024])}; US ${val(m[4][2023])}, ${val(m[4][2024])}`).join('\n');
+  return L('Answer my question using only the data below. If the data cannot answer it, say so. "-" means not published by BLS, not zero. Categories overlap, so do not add them up.','Contesta mi pregunta usando solo los datos de abajo. Si los datos no alcanzan, dilo. "-" significa no publicado por el BLS, no cero. Las categorías se solapan, así que no las sumes.')
+   +`\n\n${L('Question','Pregunta')}: ${$('#aq').value.trim()}\n\n${L('Work deaths in Puerto Rico (BLS CFOI), 2021,2022,2023,2024','Muertes laborales en Puerto Rico (BLS CFOI), 2021,2022,2023,2024')}\n${d}\n\n${L('Nonfatal, private industry (BLS SOII), 2023, 2024. Rates per 100 full-time workers','No fatales, industria privada (BLS SOII), 2023, 2024. Tasas por 100 trabajadores a tiempo completo')}\n${r}`}
+$('#ai').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const m=$('#ai-msg');
+  if(!$('#aq').value.trim()){m.textContent=T('Type your question first.','Escriba su pregunta primero.');$('#aq').focus();return}
+  const a=AI[+b.dataset.i],p=aiPrompt();
+  const done=ok=>{m.textContent=ok?T('Question and data copied. If the AI opens empty, paste them.','Pregunta y datos copiados. Si la IA abre vacía, péguelos.'):T('Could not copy automatically.','No se pudo copiar automáticamente.')};
+  const x=document.createElement('textarea');x.value=p;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();
+  if(ok)done(true);else try{navigator.clipboard.writeText(p).then(()=>done(true),()=>done(false))}catch(_){done(false)}
+  window.open(a[1]+(a[2]?`?${a[2]}=${encodeURIComponent(p)}`:''),'_blank','noopener')});
+function renderAsk(){$('#aq').setAttribute('aria-label',T('Your question','Su pregunta'));
+  $('#aex').innerHTML=AEX.map(x=>`<button class="chip" type="button">${T(...x)}</button>`).join('');
+  $('#ai').innerHTML=AI.map((a,i)=>`<button class="chip" type="button" data-i="${i}">${a[0]} ↗</button>`).join('');
+  $('#ai-msg').textContent='';if(!$('#ans').hidden)ask()}
 function drawAll(){drawTotal();drawEvent()}
 document.querySelectorAll('[data-es]').forEach(el=>el.dataset.en=el.innerHTML);
 document.querySelectorAll('[data-ph-es]').forEach(el=>el.dataset.phEn=el.placeholder);
@@ -340,7 +518,7 @@ function applyLang(){document.documentElement.lang=LANG;document.title=T('Puerto
   $('#c-total').setAttribute('aria-label',T('Bar chart of total work deaths in Puerto Rico by year: 2021 19, 2022 18, 2023 23, 2024 22','Gráfica de barras del total de muertes laborales en Puerto Rico por año: 2021 19, 2022 18, 2023 23, 2024 22'));
   $('#c-event').setAttribute('aria-label',T('Grouped bar chart of deaths by event and year','Gráfica de barras agrupadas de muertes por evento y año'));
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
-  renderChips();drawAll();drawRates();render()}
+  renderMenu();renderAsk();drawAll();drawRates();render()}
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('pehs-lang',LANG)}catch(e){}applyLang()});
 applyLang();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
