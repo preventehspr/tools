@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Confined Space Ventilation Calculator</title>
-<meta name="claude:search" content="A confined space ventilation planning calculator. The user enters the space shape and size, a purge target and blower details, and gets the space volume, air changes and time needed to purge, the continuous airflow for the chosen air changes per hour, and how many blowers are needed, with a dilution curve. Works in feet and CFM or metric, in English or Spanish, for OSHA permit-required confined space entry planning.">
+<meta name="claude:search" content="A confined space ventilation calculator for practice and learning, with every formula shown step by step. The user enters the space shape and size, a purge target and blower details, and gets the space volume, air changes and time needed to purge, the continuous airflow for the chosen air changes per hour, and how many blowers are needed, with a dilution curve. Works in feet and CFM or metric, in English or Spanish, for confined space training.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#1d2a33,#e6edf1);--mut:light-dark(#4b5b66,#9fb0ba);--pan:light-dark(#f3f7f9,#17242b);--ln:light-dark(#d5dde2,#2c3d46);--acc:light-dark(#1f6f8b,#5fb3d1);--ok:#2e8b57;--wa:#d4a017;--bad:#c0392b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -43,15 +43,27 @@ svg text{font-size:12px;fill:var(--mut)}
 .cap i{display:block;height:14px;border-radius:3px}
 ul{padding-left:1.2em;margin:.4rem 0}li{margin:.25rem 0;font-size:15px}
 a{color:var(--acc)}
+.top{border:2px solid var(--wa);border-left-width:8px;border-radius:10px;padding:12px 16px;margin-bottom:18px;background:light-dark(#fff8e1,#2e2814)}
+.top strong{display:block;font-size:18px}.top p{margin:.25rem 0 0}
+#forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:10px}
+.fx{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;background:var(--bg);overflow-wrap:anywhere}
+.fx h3{font-size:14px;margin:0 0 4px}
+.fx div{font-family:Cambria,Georgia,"Times New Roman",serif;font-size:18px}
+.fx div+div{font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--mut);margin-top:4px}
+#vars{columns:300px;font-size:14px}#vars li{font-size:14px;break-inside:avoid}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<div class="top" role="note">
+ <strong data-t="p-title">For practice and learning only</strong>
+ <p data-t="p-note">Ventilation does not replace atmospheric testing, the permit or a qualified entry supervisor.</p>
+</div>
 <header>
  <div>
   <h1 data-t="title">Confined space ventilation calculator</h1>
-  <p class="note" data-t="intro">Plan the purge and continuous forced-air ventilation for a confined space, and check whether your blowers can deliver it. Inputs stay in this browser.</p>
+  <p class="note" data-t="intro">Practice calculating the purge and continuous forced-air ventilation for a confined space, and see each formula worked with your numbers. Inputs stay in this browser.</p>
  </div>
  <div>
   <div class="seg" role="group" aria-label="Language"><button type="button" id="lang-en" aria-pressed="true">English</button><button type="button" id="lang-es" aria-pressed="false">Español</button></div>
@@ -123,9 +135,17 @@ a{color:var(--acc)}
 </div>
 
 <section class="pan">
+ <h2 data-t="h-forms">Formulas, step by step</h2>
+ <p class="note" data-t="n-forms">Each formula is followed by the calculation with the numbers you entered. Values are rounded for display.</p>
+ <div id="forms"></div>
+ <h2 style="margin-top:16px" data-t="h-vars">What each letter means</h2>
+ <ul id="vars"></ul>
+</section>
+
+<section class="pan">
  <h2 data-t="h-rules">Before anyone enters</h2>
  <ul id="rules"></ul>
- <p class="note"><span data-t="n-method">Method: volume V from the shape; air changes for dilution N = ln(starting ÷ target) ÷ K; purge time = N × V ÷ delivered airflow; continuous airflow = V × ACH ÷ 60; delivered airflow per blower = rated × (1 − losses).</span> <span data-t="n-disc">This is a planning aid. Ventilation does not replace atmospheric testing, a permit and a qualified entry supervisor. Need help with a confined space program?</span> <a href="https://preventehspr.com/request-a-quote/" data-t="a-contact">Contact Prevent EHS</a>.</p>
+ <p class="note"><span data-t="n-disc">Need help with a confined space program?</span> <a href="https://preventehspr.com/request-a-quote/" data-t="a-contact">Contact Prevent EHS</a>.</p>
 </section>
 </main>
 
@@ -140,21 +160,25 @@ en:{rules:[
  'Place the blower intake in clean air, upwind and away from engine exhaust, generators and the space\'s own exhaust.',
  'Never ventilate with pure oxygen or with any gas above 21% oxygen. Use intrinsically safe or rated blowers where the atmosphere can be flammable.',
  'Push supply air to the bottom of the space for heavier-than-air gases (H₂S, solvent vapors), and to the top for lighter ones (methane).'],
- hero:'Run the purge for at least',min:'min',vol:'Space volume',chg:'Air changes to purge',pv:'Purge air volume',need:'Airflow needed during work',del:'Delivered per blower',nreq:'Blowers needed',ach2:'Actual air changes per hour',margin:'Reserve over the need',short:'Not enough blowers: you need {n} for {a} ACH, and you planned {p}.',kwarn:'K must be between 0 and 1.',bad:'Enter dimensions greater than zero.',ctbad:'The target must be lower than the starting level.',cap:'Capacity vs. need',have:'Delivered',needs:'Needed',cn:'Dashed line: target {t}. Curve assumes the planned blowers run at delivered airflow with K = {k}.',cnach:'Share of the original air left after each air change, with perfect mixing.',ht:'Length',hv:'Height'},
+ hero:'Run the purge for at least',min:'min',vol:'Space volume',chg:'Air changes to purge',pv:'Purge air volume',need:'Airflow needed during work',del:'Delivered per blower',nreq:'Blowers needed',ach2:'Actual air changes per hour',margin:'Reserve over the need',short:'Not enough blowers: you need {n} for {a} ACH, and you planned {p}.',kwarn:'K must be between 0 and 1.',bad:'Enter dimensions greater than zero.',ctbad:'The target must be lower than the starting level.',cap:'Capacity vs. need',have:'Delivered',needs:'Needed',cn:'Dashed line: target {t}. Curve assumes the planned blowers run at delivered airflow with K = {k}.',cnach:'Share of the original air left after each air change, with perfect mixing.',ht:'Length',hv:'Height',
+ fv:'Space volume',fn:'Air changes to purge',fnf:'Fixed value you entered',fq:'Delivered airflow per blower',fqt:'Total delivered airflow',ft:'Purge time',fc:'Airflow needed during work',fb:'Blowers needed (round up)',fa:'Actual air changes per hour',fr:'Reserve over the need',fl:'Level left after purge time t',
+ vars:['V: volume of the space','L, W, H, D: length, width, height, diameter (for a horizontal cylinder, L is its length)','N: number of air changes to purge','C₀, Cₜ: starting level and target level','K: mixing factor, from 0 to 1','ln, e: natural logarithm and its base (2.718)','Qᵣ: blower rated airflow','P: duct and bend losses, in %','Q: delivered airflow per blower','n: blowers you will use','Qₜ: total delivered airflow','t: purge time, in minutes','ACH: air changes per hour during work','Qₙ: airflow needed during work']},
 es:{rules:[
  'Mida la atmósfera desde afuera antes de entrar, en este orden: oxígeno, luego gases y vapores inflamables, luego contaminantes tóxicos (OSHA 29 CFR 1910.146(c)(5)(ii)(C) y (d)(5)).',
  'Condiciones aceptables: oxígeno entre 19.5% y 23.5%, inflamables por debajo de 10% del LFL y tóxicos por debajo de su PEL de OSHA o de su límite más estricto.',
  'Mantenga la ventilación forzada todo el tiempo que haya alguien adentro y monitoree de forma continua o según lo indique su permiso.',
- 'Coloque la toma del ventilador en aire limpio, a favor del viento y lejos del escape de motores, generadores y del propio escape del espacio.',
+ 'Coloque la toma del ventilador en aire limpio, del lado de donde viene el viento (barlovento) y lejos del escape de motores, generadores y del propio escape del espacio.',
  'Nunca ventile con oxígeno puro ni con gases de más de 21% de oxígeno. Use ventiladores intrínsecamente seguros o clasificados donde la atmósfera pueda ser inflamable.',
  'Lleve el aire de suministro al fondo del espacio para gases más pesados que el aire (H₂S, vapores de solventes) y a la parte alta para los más livianos (metano).'],
  hero:'Purgue durante al menos',min:'min',vol:'Volumen del espacio',chg:'Cambios de aire para purgar',pv:'Volumen de aire de purga',need:'Caudal necesario durante el trabajo',del:'Caudal entregado por ventilador',nreq:'Ventiladores necesarios',ach2:'Cambios de aire por hora reales',margin:'Reserva sobre lo necesario',short:'Ventiladores insuficientes: necesita {n} para {a} cambios/h y planificó {p}.',kwarn:'K debe estar entre 0 y 1.',bad:'Indique dimensiones mayores que cero.',ctbad:'El nivel meta debe ser menor que el inicial.',cap:'Capacidad vs. necesidad',have:'Entregado',needs:'Necesario',cn:'Línea discontinua: meta {t}. La curva supone que los ventiladores planificados operan al caudal entregado con K = {k}.',cnach:'Fracción del aire original que queda tras cada cambio de aire, con mezcla perfecta.',ht:'Largo',hv:'Altura',
- title:'Calculadora de ventilación de espacios confinados',intro:'Planifique la purga y la ventilación forzada continua de un espacio confinado y verifique si sus ventiladores pueden entregarla. Los datos se quedan en este navegador.',
+ fv:'Volumen del espacio',fn:'Cambios de aire para purgar',fnf:'Valor fijo que usted indicó',fq:'Caudal entregado por ventilador',fqt:'Caudal total entregado',ft:'Tiempo de purga',fc:'Caudal necesario durante el trabajo',fb:'Ventiladores necesarios (redondear hacia arriba)',fa:'Cambios de aire por hora reales',fr:'Reserva sobre lo necesario',fl:'Nivel que queda tras el tiempo de purga t',
+ vars:['V: volumen del espacio','L, W, H, D: largo, ancho, altura, diámetro (en un cilindro horizontal, L es su largo)','N: número de cambios de aire para purgar','C₀, Cₜ: nivel inicial y nivel meta','K: factor de mezcla, de 0 a 1','ln, e: logaritmo natural y su base (2.718)','Qᵣ: caudal nominal del ventilador','P: pérdidas por ducto y codos, en %','Q: caudal entregado por ventilador','n: ventiladores que usará','Qₜ: caudal total entregado','t: tiempo de purga, en minutos','ACH: cambios de aire por hora durante el trabajo','Qₙ: caudal necesario durante el trabajo'],
+ title:'Calculadora de ventilación de espacios confinados',intro:'Practique cómo calcular la purga y la ventilación forzada continua de un espacio confinado y vea cada fórmula resuelta con sus números. Los datos se quedan en este navegador.',
  'h-space':'1. El espacio','l-name':'Descripción del espacio','l-shape':'Forma','s-vcyl':'Cilindro vertical (tanque, registro)','s-hcyl':'Cilindro horizontal (tanque, tubería)','s-rect':'Rectangular (bóveda, fosa, cuarto)','s-vol':'Indicar volumen directamente','l-L':'Largo','l-W':'Ancho','l-D':'Diámetro','l-H':'Altura','l-V':'Volumen',
  'h-purge':'2. Purga antes de entrar','l-method':'Método de purga','m-dil':'Dilución: de un nivel medido a una meta','m-ach':'Número fijo de cambios de aire','l-c0':'Nivel inicial','l-ct':'Nivel meta','l-cu':'Unidades','l-k':'Factor de mezcla K','n-k':'K considera la mezcla imperfecta: 1 es mezcla perfecta; 0.5 es un valor común de planificación; use 0.2 a 0.3 en espacios con deflectores, esquinas muertas o vapores pesados.','l-n':'Cambios de aire antes de entrar',
  'h-cont':'3. Ventilación continua y ventiladores','l-ach':'Cambios de aire por hora durante el trabajo','l-q':'Caudal nominal del ventilador','l-loss':'Pérdidas por ducto y codos (%)','l-nb':'Ventiladores que usará','n-loss':'Los ductos, codos y filtros reducen el caudal entregado. Use la curva del fabricante para su largo de ducto y número de codos cuando la tenga.',
  'b-copy':'Copiar resumen','b-reset':'Restablecer ejemplo','n-sample':'Los valores que aparecen al abrir la página son un ejemplo.','h-curve':'Nivel del contaminante durante la purga','h-rules':'Antes de que alguien entre',
- 'n-method':'Método: volumen V según la forma; cambios de aire por dilución N = ln(inicial ÷ meta) ÷ K; tiempo de purga = N × V ÷ caudal entregado; caudal continuo = V × cambios/h ÷ 60; caudal entregado por ventilador = nominal × (1 − pérdidas).','n-disc':'Esta es una ayuda de planificación. La ventilación no sustituye la medición atmosférica, el permiso ni un supervisor de entrada calificado. ¿Necesita ayuda con su programa de espacios confinados?','a-contact':'Comuníquese con Prevent EHS'}
+ 'n-disc':'¿Necesita ayuda con su programa de espacios confinados?','p-title':'Solo para práctica y aprendizaje','p-note':'La ventilación no sustituye la medición atmosférica, el permiso ni un supervisor de entrada calificado.','h-forms':'Fórmulas, paso a paso','n-forms':'Debajo de cada fórmula está el cálculo con los números que usted indicó. Los valores se muestran redondeados.','h-vars':'Qué significa cada letra','a-contact':'Comuníquese con Prevent EHS'}
 };
 const EN={};document.querySelectorAll('[data-t]').forEach(e=>EN[e.dataset.t]=e.textContent);
 const DEF={name:'Wastewater wet well, Tank 2',shape:'vcyl',L:12,W:8,D:10,H:12,V:1000,method:'dil',c0:200,ct:5,cu:'ppm',k:0.5,n:7,ach:20,q:1000,loss:25,nb:1};
@@ -170,6 +194,7 @@ function applyLang(){
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;e.textContent=lang==='es'&&T.es[k]?T.es[k]:EN[k]});
   $('lang-en').setAttribute('aria-pressed',lang==='en');$('lang-es').setAttribute('aria-pressed',lang==='es');
+  $('vars').innerHTML=t('vars').map(r=>`<li>${esc(r)}</li>`).join('');
   $('rules').innerHTML=t('rules').map(r=>`<li>${esc(r)}</li>`).join('');
   calc();
 }
@@ -185,13 +210,30 @@ function show(){
   $('hl').textContent=s==='hcyl'?t('ht'):t('hv');
   const dil=$('method').value==='dil';$('dilbox').hidden=!dil;$('knote').hidden=!dil;$('achbox').hidden=dil;
 }
+function forms(p){
+  const s=$('shape').value,dil=$('method').value==='dil',lu=us?'ft³':'m³',qu=us?'CFM':'m³/min',f=x=>fmt(x,2);
+  const vf={rect:['V = L × W × H',p&&`${f(p.L)} × ${f(p.W)} × ${f(p.H)}`],vcyl:['V = π × (D ÷ 2)² × H',p&&`π × (${f(p.D)} ÷ 2)² × ${f(p.H)}`],hcyl:['V = π × (D ÷ 2)² × L',p&&`π × (${f(p.D)} ÷ 2)² × ${f(p.H)}`],vol:['V','']}[s];
+  const rows=[
+   ['fv',vf[0],p&&(vf[1]?vf[1]+' = ':'V = ')+f(p.V)+' '+lu],
+   dil?['fn','N = ln(C₀ ÷ Cₜ) ÷ K',p&&`ln(${f(p.c0)} ÷ ${f(p.ct)}) ÷ ${f(p.k)} = ${f(p.N)}`]:['fn','N',p&&`${t('fnf')}: ${f(p.N)}`],
+   ['fq','Q = Qᵣ × (1 − P ÷ 100)',p&&`${f(p.q)} × (1 − ${f(p.loss)} ÷ 100) = ${f(p.qd)} ${qu}`],
+   ['fqt','Qₜ = n × Q',p&&`${p.nb} × ${f(p.qd)} = ${f(p.qtot)} ${qu}`],
+   ['ft','t = N × V ÷ Qₜ',p&&`${f(p.N)} × ${f(p.V)} ÷ ${f(p.qtot)} = ${f(p.tp)} min → ${fmt(Math.ceil(p.tp))} min`],
+   ['fl',dil?'C = C₀ × e^(−K × Qₜ × t ÷ V)':'% = 100 × e^(−Qₜ × t ÷ V)',p&&(dil?`${f(p.c0)} × e^(−${f(p.k)} × ${f(p.qtot)} × ${f(p.tp)} ÷ ${f(p.V)}) = ${f(p.ct)} ${$('cu').value}`:`100 × e^(−${f(p.qtot)} × ${f(p.tp)} ÷ ${f(p.V)}) = ${f(100*Math.exp(-p.N))}%`)],
+   ['fc','Qₙ = V × ACH ÷ 60',p&&`${f(p.V)} × ${f(p.ach)} ÷ 60 = ${f(p.need)} ${qu}`],
+   ['fb','Qₙ ÷ Q',p&&`${f(p.need)} ÷ ${f(p.qd)} = ${f(p.need/p.qd)} → ${fmt(p.nreq)}`],
+   ['fa','ACH = Qₜ × 60 ÷ V',p&&`${f(p.qtot)} × 60 ÷ ${f(p.V)} = ${f(p.achA)}`],
+   ['fr','% = 100 × (Qₜ ÷ Qₙ − 1)',p&&`100 × (${f(p.qtot)} ÷ ${f(p.need)} − 1) = ${f(p.margin)}%`]];
+  const sup=x=>esc(x).replace(/\^\((.*)\)(?= = |$)/,'<sup>$1</sup>');
+  $('forms').innerHTML=rows.map((x,i)=>`<div class="fx"><h3>${i+1}. ${esc(t(x[0]))}</h3><div>${sup(x[1])}</div>${x[2]?`<div>${sup(x[2])}</div>`:''}</div>`).join('');
+}
 function calc(){
   show();
   const s=$('shape').value,L=num('L'),W=num('W'),D=num('D'),H=num('H');
   const V=s==='rect'?L*W*H:s==='vol'?num('V'):Math.PI*(D/2)**2*H;
   const lu=us?'ft³':'m³',qu=us?'CFM':'m³/min';
   const out=$('out');
-  if(!(V>0)){out.innerHTML=`<p class="warn">${esc(t('bad'))}</p>`;draw(null);summary='';return}
+  if(!(V>0)){out.innerHTML=`<p class="warn">${esc(t('bad'))}</p>`;draw(null);forms(null);summary='';return}
   const dil=$('method').value==='dil';
   const c0=num('c0'),ct=num('ct'),k=num('k');
   let N,msg='';
@@ -209,7 +251,7 @@ function calc(){
   const achA=qtot*60/V;
   const margin=need>0?100*(qtot/need-1):NaN;
   const shortB=nb<nreq;
-  if(msg){out.innerHTML=`<p class="warn">${esc(msg)}</p>`;draw(null);summary='';return}
+  if(msg){out.innerHTML=`<p class="warn">${esc(msg)}</p>`;draw(null);forms(null);summary='';return}
   const name=$('name').value.trim();
   let h=`<div class="hero${shortB?' bad':''}"><span>${esc(name)}</span><span style="display:block">${esc(t('hero'))}</span><b>${fmt(Math.ceil(tp))} ${t('min')}</b><span>${fmt(N,1)} × ${fmt(V)} ${lu} ÷ ${fmt(qtot)} ${qu}</span></div>`;
   if(shortB)h+=`<p class="warn">${esc(t('short').replace('{n}',nreq).replace('{a}',fmt(ach)).replace('{p}',nb))}</p>`;
@@ -230,7 +272,9 @@ function calc(){
    <div class="cap"><span>${esc(t('have'))}</span><i style="width:${100*qtot/top}%;background:${shortB?'var(--bad)':'var(--ok)'}"></i><span>${fmt(qtot)} ${qu}</span></div></div>`;
   out.innerHTML=h;
   draw({dil,c0,ct,k,V,qtot,tp,N,cu:$('cu').value});
-  summary=[name,`${t('vol')}: ${fmt(V)} ${lu}`,`${t('chg')}: ${fmt(N,1)}`+(dil?` (${c0} → ${ct} ${$('cu').value}, K = ${k})`:''),`${t('pv')}: ${fmt(N*V)} ${lu}`,`${t('hero')} ${fmt(Math.ceil(tp))} ${t('min')} (${nb} × ${fmt(qd)} ${qu})`,`${t('need')}: ${fmt(need)} ${qu} @ ${fmt(ach)} ACH`,`${t('nreq')}: ${nreq}`,`${t('ach2')}: ${fmt(achA,1)}`,shortB?t('short').replace('{n}',nreq).replace('{a}',fmt(ach)).replace('{p}',nb):''].filter(Boolean).join('\n');
+  forms({L,W,D,H,V,c0,ct,k,N,q,loss,qd,nb,qtot,tp,ach,need,nreq,achA,margin});
+  const tx=k=>lang==='es'?T.es[k]:EN[k];
+  summary=[tx('p-title')+'. '+tx('p-note'),name,`${t('vol')}: ${fmt(V)} ${lu}`,`${t('chg')}: ${fmt(N,1)}`+(dil?` (${c0} → ${ct} ${$('cu').value}, K = ${k})`:''),`${t('pv')}: ${fmt(N*V)} ${lu}`,`${t('hero')} ${fmt(Math.ceil(tp))} ${t('min')} (${nb} × ${fmt(qd)} ${qu})`,`${t('need')}: ${fmt(need)} ${qu} @ ${fmt(ach)} ACH`,`${t('nreq')}: ${nreq}`,`${t('ach2')}: ${fmt(achA,1)}`,shortB?t('short').replace('{n}',nreq).replace('{a}',fmt(ach)).replace('{p}',nb):''].filter(Boolean).join('\n');
   save();
 }
 let last=null;
