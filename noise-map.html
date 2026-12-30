@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noise Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#1d2a33,#e6edf1);--mut:light-dark(#4b5b66,#9fb0ba);--pan:light-dark(#f3f7f9,#17242b);--ln:light-dark(#d5dde2,#2c3d46);--acc:light-dark(#1f6f8b,#5fb3d1);--onacc:light-dark(#fff,#10191e);--bad:light-dark(#b03224,#f08a7d)}
+:root{color-scheme:light;--bg:#fff;--ink:#1b2733;--mut:#4a5a69;--pan:#f4f7fa;--ln:#cfd8e0;--acc:#0b3c5d;--onacc:#fff;--bad:#a32a1e;--btn:#0b3c5d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 main{max-width:1200px;margin:0 auto;padding:20px 16px 24px}
@@ -47,6 +49,17 @@ td input{min-width:80px}td:nth-child(2) input{min-width:150px}
 a{color:var(--acc)}
 [hidden]{display:none!important}
 #meta{display:none}
+/* Prevent EHS tool style: technical report. White page, hairline rules, square corners, one navy accent, light in every theme. */
+body{font-family:"Source Sans 3","Segoe UI",Arial,sans-serif;border-top:6px solid var(--btn)}
+h1,h2{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:600;color:var(--btn)}
+h1{font-size:clamp(27px,4vw,37px);line-height:1.15}
+h2{font-size:20px;line-height:1.3}
+label{font-size:15px}
+input,select,textarea,button,.seg,canvas,#ed,#tip,.tag{border-radius:3px}
+input,select,textarea{border-color:#8a97a3}
+.pan{background:none;border:0;border-top:2px solid var(--btn);border-radius:0;padding:12px 0 8px;margin-bottom:22px}
+.grid{gap:32px}
+#legend i{border-radius:0}#demobar{border:1px solid var(--acc);border-radius:3px}
 @media print{
  :root{color-scheme:light}
  .noprint,#ed{display:none!important}
@@ -139,7 +152,7 @@ a{color:var(--acc)}
  <p class="note" data-m="method"></p>
 </section>
 </main>
-<aside id="pehs-feedback" class="noprint" style="max-width:1200px;margin:24px auto 16px;padding:12px 16px;border:1px dashed #8fa3ad;border-radius:10px;font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20Noise%20Map">preventehs@gmail.com</a></aside>
+<aside id="pehs-feedback" class="noprint" style="max-width:1200px;margin:28px auto 16px;padding:14px 16px;border-top:1px solid #cfd8e0;font:15px/1.5 'Source Sans 3','Segoe UI',Arial,sans-serif">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20Noise%20Map">preventehs@gmail.com</a></aside>
 <script>
 {
 const T={en:{
