@@ -102,8 +102,10 @@ a{color:var(--acc)}
   <p class="note" data-t="filenote"></p>
   <div class="row">
    <div><label for="width" data-t="width"></label><input id="width" type="number" min="1" step="any"></div>
+   <div><label for="len" data-t="len"></label><input id="len" type="number" min="0" step="any"></div>
    <div><label for="unit" data-t="unit"></label><select id="unit"><option value="ft" data-t="ft"></option><option value="m" data-t="m"></option></select></div>
   </div>
+  <p class="note" data-t="lennote"></p>
   <div class="work"><label for="radius"><span data-t="radius"></span> <output id="rout"></output></label>
   <input id="radius" type="range" min="5" max="60" step="1">
   <p class="note" data-t="radnote"></p></div>
@@ -154,7 +156,7 @@ fewo:'Add at least one source with a level to draw the map.',badh:'Enter an imag
 demoO:['Generator','Chiller','House','School','Sound wall'],intro:'Place your sound level meter readings on a floor plan and see where noise reaches 85 and 90 dBA. The plan and readings stay in this browser.',
 how:'Click or tap the plan to add a reading. Drag a point to move it; click it to edit. With the keyboard, select a point in the table and use the arrow keys on the map.',
 level:'Level (dBA)',place:'Location',done:'Done',del:'Delete',png:'Download image (PNG)',print:'Print or save as PDF',csv:'Download data (CSV)',
-h1:'1. Floor plan',file:'Plan or photo of the area',filenote:'JPG or PNG, viewed from above. For a PDF plan, take a screenshot first.',width:'Actual width of the image',unit:'Units',ft:'feet',m:'meters',
+h1:'1. Floor plan',file:'Plan or photo of the area',filenote:'JPG or PNG, viewed from above. For a PDF plan, take a screenshot first.',width:'Actual width (left to right)',len:'Actual length (top to bottom)',lennote:'The length is calculated from the width and the image proportions. Change it if you know the real measurement, or clear it to calculate it again.',prop:'The width and length do not match the image proportions. The map uses both measurements, but check them.',unit:'Units',ft:'feet',m:'meters',
 radius:'Reach of each reading:',radnote:'Areas farther than this from every reading stay uncolored, because nothing was measured there.',op:'Color strength',
 h2:'2. Survey details',area:'Facility and area',date:'Date',meter:'Meter (make, model, serial)',cal:'Calibration before and after',clear:'Clear data',demo:'See a demo',demotag:'Demo with fictitious data.',mine:'Start my own map',demotxt:'A made-up machine shop with nine readings. The compressor (101 dBA) and grinder (97 dBA) create the loudest zones, while packing and the entrance stay below 80. Try it: drag a point or change a level in the table and watch the zones move. Changes to the demo are not kept when you leave it.',demotxt_o:'A made-up site with a generator and a chiller facing a house and a school. Try it: drag the sound wall (B1) or change its height in the table, and watch the level at the house (R1) change. Changes to the demo are not kept when you leave it.',
 h3:'3. Readings',zone:'Zone',tosha:'OSHA reference time',tniosh:'NIOSH reference time',add:'Add reading',edit:'Move on map',
@@ -180,7 +182,7 @@ fewo:'Añada al menos una fuente con nivel para dibujar el mapa.',badh:'Escriba 
 demoO:['Generador','Chiller','Casa','Escuela','Muro acústico'],intro:'Coloque las lecturas de su sonómetro sobre un plano y vea dónde el ruido llega a 85 y 90 dBA. El plano y las lecturas se quedan en este navegador.',
 how:'Haga clic o toque el plano para añadir una lectura. Arrastre un punto para moverlo; haga clic en él para editarlo. Con el teclado, seleccione un punto en la tabla y use las flechas sobre el mapa.',
 level:'Nivel (dBA)',place:'Lugar',done:'Listo',del:'Borrar',png:'Descargar imagen (PNG)',print:'Imprimir o guardar en PDF',csv:'Descargar datos (CSV)',
-h1:'1. Plano',file:'Plano o foto del área',filenote:'JPG o PNG, visto desde arriba. Si el plano está en PDF, haga primero una captura de pantalla.',width:'Ancho real de la imagen',unit:'Unidades',ft:'pies',m:'metros',
+h1:'1. Plano',file:'Plano o foto del área',filenote:'JPG o PNG, visto desde arriba. Si el plano está en PDF, haga primero una captura de pantalla.',width:'Ancho real (de izquierda a derecha)',len:'Largo real (de arriba a abajo)',lennote:'El largo se calcula con el ancho y las proporciones de la imagen. Cámbielo si conoce la medida real, o bórrelo para calcularlo de nuevo.',prop:'El ancho y el largo no corresponden a las proporciones de la imagen. El mapa usa ambas medidas, pero verifíquelas.',unit:'Unidades',ft:'pies',m:'metros',
 radius:'Alcance de cada lectura:',radnote:'Las áreas más lejanas que esto de toda lectura quedan sin color, porque allí no se midió.',op:'Intensidad del color',
 h2:'2. Datos del estudio',area:'Instalación y área',date:'Fecha',meter:'Sonómetro (marca, modelo, serie)',cal:'Calibración antes y después',clear:'Borrar datos',demo:'Ver un demo',demotag:'Demo con datos ficticios.',mine:'Empezar mi propio mapa',demotxt:'Un taller de maquinado inventado, con nueve lecturas. El compresor (101 dBA) y la esmeriladora (97 dBA) crean las zonas más ruidosas, mientras que el empaque y la entrada quedan bajo 80. Pruébelo: arrastre un punto o cambie un nivel en la tabla y vea cómo se mueven las zonas. Los cambios al demo no se guardan al salir de él.',demotxt_o:'Un lugar inventado con un generador y un chiller frente a una casa y una escuela. Pruébelo: arrastre el muro acústico (B1) o cambie su altura en la tabla y vea cómo cambia el nivel en la casa (R1). Los cambios al demo no se guardan al salir de él.',
 h3:'3. Lecturas',zone:'Zona',tosha:'Tiempo de referencia OSHA',tniosh:'Tiempo de referencia NIOSH',add:'Añadir lectura',edit:'Mover en el mapa',
@@ -197,7 +199,7 @@ const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),KEY='
 const EDGES={work:[80,85,90,95,100],out:[45,50,55,60,65]},COL=[[74,144,190],[126,190,150],[246,214,75],[240,138,48],[208,52,44],[112,28,92]];
 const DEMO=[[.09,.86,72],[.25,.66,81],[.2,.24,88],[.44,.2,97],[.63,.3,94],[.9,.16,101],[.9,.52,84],[.6,.72,79],[.36,.88,74]];
 let L='en',mode='work',S={},img=null,sel=-1,tool='s',pend=null,saveFail=false,imgErr=false,st;const isO=()=>mode==='out';
-const base={width:100,unit:'ft',radius:30,op:55,area:'',date:'',meter:'',cal:'',limit:60,ground:'hard',hr:5,demo:true,src:''};
+const base={width:100,len:0,unit:'ft',radius:30,op:55,area:'',date:'',meter:'',cal:'',limit:60,ground:'hard',hr:5,demo:true,src:''};
 const demoWork=()=>({...base,pts:DEMO.map((d,i)=>({t:'r',x:d[0],y:d[1],v:d[2],n:'',k:i}))});
 const demoOut=()=>({...base,width:400,pts:[{t:'s',x:.2,y:.3,v:78,r:23,h:6,n:'',k:0},{t:'s',x:.22,y:.72,v:68,r:30,h:5,n:'',k:1},{t:'q',x:.72,y:.27,h:5,n:'',k:2},{t:'q',x:.8,y:.75,h:5,n:'',k:3},{t:'b',x:.36,y:.12,x2:.36,y2:.5,h:12,n:'',k:4}]});
 const demoOf=m=>m==='out'?demoOut():demoWork();
@@ -229,10 +231,13 @@ function contrib(q,B,x,y,hr){
   if(!low)for(const [u,v] of [[b.x,b.y],[b.x2,b.y2]]){const zl=Math.hypot(Math.hypot(u-q.x,v-q.y)+Math.hypot(x-u,y-v),dh)-Math.hypot(dp,dh);e+=10**((free-Agr-10*lg(3+20/LAMBDA*zl))/10)}
   out=Math.min(out,10*lg(e))}
  return out}
+// Real length of the image (top to bottom); proportional to the width unless entered. ratio: vertical vs horizontal scale
+const realLen=()=>st.len>0?+st.len:+st.width*cv.height/cv.width;
+const ratio=()=>+st.width>0?realLen()/cv.height/(st.width/cv.width):1;
 const conv=()=>st.unit==='ft'?.3048:1;
-function model(){const c=conv(),k=+st.width*c,a=cv.height/cv.width;if(!(k>0))return null;
- const P=st.pts.map(p=>({...p,x:p.x*k,y:p.y*k*a,x2:p.x2*k,y2:p.y2*k*a,h:Math.max(0,+p.h||0)*c}));
- return{k,Q:P.filter(p=>p.t==='s'&&okv(p)).map(p=>({...p,lw:p.r>0?p.v+20*lg(p.r*c)+8:p.v})),B:P.filter(p=>p.t==='b'),P}}
+function model(){const c=conv(),k=+st.width*c,ky=realLen()*c;if(!(k>0))return null;
+ const P=st.pts.map(p=>({...p,x:p.x*k,y:p.y*ky,x2:p.x2*k,y2:p.y2*ky,h:Math.max(0,+p.h||0)*c}));
+ return{k,ky,Q:P.filter(p=>p.t==='s'&&okv(p)).map(p=>({...p,lw:p.r>0?p.v+20*lg(p.r*c)+8:p.v})),B:P.filter(p=>p.t==='b'),P}}
 function predict(M,x,y,hr){let e=0;for(const q of M.Q)e+=10**(contrib(q,M.B,x,y,hr)/10);return 10*lg(e)}
 const recLevel=i=>{const M=model();return M&&M.Q.length?predict(M,M.P[i].x,M.P[i].y,M.P[i].h):NaN};
 function drawPlan(){
@@ -255,8 +260,8 @@ function segs({g,nx,ny,s},c){const out=[];for(let j=0;j<ny-1;j++)for(let i=0;i<n
 function halo(s,x,y,size,align='center'){ctx.font=`700 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=size/3.5;ctx.strokeStyle='#fff';ctx.strokeText(s,x,y);ctx.fillStyle='#14202a';ctx.fillText(s,x,y)}
 function draw(clean){
  const W=cv.width,H=cv.height,u=W/1200;drawPlan();
- const P=st.pts.filter(p=>p.t!=='b').map(p=>({v:p.v,px:p.x*W,py:p.y*H})),V=P.filter(p=>valid(p.v)),M=isO()?model():null;
-  const m2=M&&M.k/W,rad=st.radius/100*W,fn=isO()?(x,y)=>predict(M,x*m2,y*m2,Math.max(0,+st.hr||0)*conv()):(x,y)=>level(V,x,y,rad);
+ const P=st.pts.filter(p=>p.t!=='b').map(p=>({v:p.v,px:p.x*W,py:p.y*H})),ry=ratio(),V=P.filter(p=>valid(p.v)).map(p=>({...p,py:p.py*ry})),M=isO()?model():null;
+  const m2=M&&M.k/W,m3=M&&M.ky/H,rad=st.radius/100*W,fn=isO()?(x,y)=>predict(M,x*m2,y*m3,Math.max(0,+st.hr||0)*conv()):(x,y)=>level(V,x,y*ry,rad);
  if(isO()?M&&M.Q.length:V.length>=3){
   const G=grid(fn,Math.max(3,Math.round(W/300))),o=document.createElement('canvas');o.width=W;o.height=H;
   const c=o.getContext('2d'),im=c.createImageData(W,H),d=im.data,{g,nx,s}=G,a=Math.round(st.op*2.55);
@@ -281,10 +286,10 @@ function draw(clean){
  if(st.demo)halo('DEMO',14*u,18*u,20*u,'left');
  if(pend){ctx.beginPath();ctx.arc(pend.x*W,pend.y*H,8*u,0,7);ctx.fillStyle='#1f6f8b';ctx.fill()}
  const w=+st.width;if(w>0){const raw=w/5,m=10**Math.floor(Math.log10(raw)),n=[5,2,1].find(k=>k*m<=raw)*m,l=n/w*W,x=W-l-24*u,y=H-20*u;
-  ctx.fillStyle='#fffd';ctx.fillRect(x-12*u,y-34*u,l+24*u,46*u);ctx.fillStyle='#14202a';ctx.fillRect(x,y,l,5*u);halo(n+' '+t(st.unit),x+l/2,y-15*u,18*u)}
+  ctx.fillStyle='#fffd';ctx.fillRect(x-12*u,y-34*u,l+24*u,46*u);ctx.fillStyle='#14202a';ctx.fillRect(x,y,l,5*u);const off=Math.abs(ry-1)>.05;halo((off?'↔ ':'')+n+' '+t(st.unit),x+l/2,y-15*u,18*u);if(off){const v=l/ry,b=H-46*u;if(v<b-10*u){ctx.fillStyle='#fffd';ctx.fillRect(W-36*u,b-v-6*u,24*u,v+12*u);ctx.fillStyle='#14202a';ctx.fillRect(W-26*u,b-v,5*u,v);halo('↕ '+n+' '+t(st.unit),W-42*u,b-v/2,18*u,'right')}}}
 }
-function size(){let a=img?img.height/img.width:.62;cv.width=1200;cv.height=Math.max(200,Math.round(1200*a))}
-function msg(){const n=st.pts.filter(p=>p.t!=='q'&&okv(p)).length;$('msg').textContent=imgErr?t('badimg'):pend?t('b2'):st.pts.some(p=>p.v!=null&&!okv(p))?t('badval'):isO()&&!(+st.width>0)?t('badh'):isO()?n<1?t('fewo'):st.width*conv()>1000?t('far'):saveFail?t('nosave'):'':n<3?t('few'):saveFail?t('nosave'):''}
+function size(){let a=img?img.height/img.width:!st.demo&&st.len>0&&st.width>0?Math.min(2.5,Math.max(.25,st.len/st.width)):.62;cv.width=1200;cv.height=Math.max(200,Math.round(1200*a))}
+function msg(){const n=st.pts.filter(p=>p.t!=='q'&&okv(p)).length;$('msg').textContent=imgErr?t('badimg'):pend?t('b2'):st.pts.some(p=>p.v!=null&&!okv(p))?t('badval'):isO()&&!(+st.width>0)?t('badh'):isO()?n<1?t('fewo'):Math.max(st.width,realLen())*conv()>1000?t('far'):saveFail?t('nosave'):'':n<3?t('few'):saveFail?t('nosave'):'';if(!$('msg').textContent&&Math.abs(ratio()-1)>.05)$('msg').textContent=t('prop')}
 function heads(){return isO()?['#',t('kind'),t('place'),'dBA',t('dist')+' ('+t(st.unit)+')',t('height')+' ('+t(st.unit)+')',t('res')]:['#',t('place'),'dBA',t('zone'),t('tosha'),t('tniosh')]}
 function table(){
  $('th').innerHTML='<tr>'+heads().map(h=>`<th>${h}</th>`).join('')+'<th class="noprint"></th></tr>';
@@ -321,12 +326,13 @@ $('edd').addEventListener('click',()=>del(sel));
 $('tb').addEventListener('input',e=>{const p=st.pts[e.target.closest('tr').dataset.i];setF(p,e.target.dataset.f,e.target.value);refresh()});
 $('tb').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('tr').dataset.i;if(a==='del')del(i);else{$('ed').hidden=true;sel=i;cv.focus();refresh()}});
 $('add').addEventListener('click',()=>{pend=null;addPt(.5,.4,.5,.6);cv.scrollIntoView({block:'center'})});
-const F=['width','unit','radius','op','area','date','meter','cal','limit','ground','hr'],NUM=['radius','op','width','limit','hr'];
-F.forEach(f=>$(f).addEventListener('input',e=>{st[f]=NUM.includes(f)?+e.target.value:e.target.value;rad();refresh(f==='unit')}));
-function rad(){document.querySelectorAll('.un').forEach(e=>e.textContent='('+t(st.unit)+')');const w=+st.width;$('rout').textContent=w>0?Math.round(st.radius/100*w*10)/10+' '+t(st.unit):st.radius+'%'}
-function fill(){F.forEach(f=>$(f).value=f==='area'?area():st[f]);rad()}
+const F=['width','len','unit','radius','op','area','date','meter','cal','limit','ground','hr'],NUM=['radius','op','width','len','limit','hr'];
+F.forEach(f=>$(f).addEventListener('input',e=>{st[f]=NUM.includes(f)?+e.target.value:e.target.value;if(!img&&(f==='width'||f==='len'))size();rad();refresh(f==='unit')}));
+function rad(all){if(all===true||document.activeElement!==$('len')){const n=realLen();$('len').value=n>0?Math.round(n*10)/10:''}document.querySelectorAll('.un').forEach(e=>e.textContent='('+t(st.unit)+')');const w=+st.width;$('rout').textContent=w>0?Math.round(st.radius/100*w*10)/10+' '+t(st.unit):st.radius+'%'}
+$('len').addEventListener('blur',()=>rad(true));
+function fill(){F.forEach(f=>$(f).value=f==='area'?area():st[f]);rad(true)}
 function load(s){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s})}
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const i=await load(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);if(st.demo)await leaveDemo();img=await load(d);st.src=d;pend=null;imgErr=false;$('ed').hidden=true;sel=-1;size();fill();refresh(true)}catch(_){imgErr=true;msg()}URL.revokeObjectURL(url);e.target.value=''});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);try{const i=await load(url),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);if(st.demo)await leaveDemo();img=await load(d);st.src=d;st.len=0;pend=null;imgErr=false;$('ed').hidden=true;sel=-1;size();fill();refresh(true)}catch(_){imgErr=true;msg()}URL.revokeObjectURL(url);e.target.value=''});
 function armed(b,k,fn){let on=0;b.addEventListener('click',()=>{if(!on&&!st.demo&&st.pts.length){on=setTimeout(()=>{on=0;b.textContent=t(k)},3000);b.textContent=t('confirm');return}clearTimeout(on);on=0;b.textContent=t(k);fn()})}
 armed($('clear'),'clear',()=>{if(st.demo)return leaveDemo();pend=null;st.pts=[];fill();closeEd()});
 // The visitor's own map is set aside while the demo is open, and restored on leaving it
@@ -335,7 +341,7 @@ function leaveDemo(){const k='mine_'+mode;S[mode]=S[k]||{...base,demo:false,pts:
 $('demo').addEventListener('click',enterDemo);$('mine').addEventListener('click',leaveDemo);
 function down(blob,n){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const fname=x=>(st.demo?'demo-':'')+(L==='es'?'mapa-de-ruido':'noise-map')+(isO()?L==='es'?'-exterior':'-outdoor':'')+(st.date?'-'+st.date:'')+'.'+x;
-$('csv').addEventListener('click',()=>{const q=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},w=+st.width,h=w*cv.height/cv.width,rows=isO()?[[t('limit'),st.limit],[t('ground'),t(st.ground)],[t('hr')+' ('+t(st.unit)+')',st.hr],[t('esto')],[],[...heads(),'X','Y','X2','Y2'],...st.pts.map((p,i)=>[tag(i),t('k_'+p.t),name(p),p.v??'',p.r??'',p.h??'',resTxt(i),(p.x*w).toFixed(1),(p.y*h).toFixed(1),p.t==='b'?(p.x2*w).toFixed(1):'',p.t==='b'?(p.y2*h).toFixed(1):''])]:null,d=[...(st.demo?[[t('demotag')]]:[]),[t('area'),area()],[t('date'),st.date],...(rows||[[t('meter'),st.meter],[t('cal'),st.cal],[],['#',t('place'),'dBA','X ('+t(st.unit)+')','Y ('+t(st.unit)+')',t('zone'),t('tosha'),t('tniosh')],...st.pts.map((p,i)=>{const ok=valid(p.v);return[i+1,name(p),p.v??'',(p.x*w).toFixed(1),(p.y*h).toFixed(1),ok?zones()[band(p.v)]:'',ok?oshaTxt(p.v):'',ok?dur(niosh(p.v)):'']})])];down(new Blob(['\ufeff'+d.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fname('csv'))});
+$('csv').addEventListener('click',()=>{const q=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},w=+st.width,h=realLen(),dims=[[t('width')+' ('+t(st.unit)+')',w],[t('len')+' ('+t(st.unit)+')',h.toFixed(1)]],rows=isO()?[...dims,[t('limit'),st.limit],[t('ground'),t(st.ground)],[t('hr')+' ('+t(st.unit)+')',st.hr],[t('esto')],[],[...heads(),'X','Y','X2','Y2'],...st.pts.map((p,i)=>[tag(i),t('k_'+p.t),name(p),p.v??'',p.r??'',p.h??'',resTxt(i),(p.x*w).toFixed(1),(p.y*h).toFixed(1),p.t==='b'?(p.x2*w).toFixed(1):'',p.t==='b'?(p.y2*h).toFixed(1):''])]:null,d=[...(st.demo?[[t('demotag')]]:[]),[t('area'),area()],[t('date'),st.date],...(rows||[...dims,[t('meter'),st.meter],[t('cal'),st.cal],[],['#',t('place'),'dBA','X ('+t(st.unit)+')','Y ('+t(st.unit)+')',t('zone'),t('tosha'),t('tniosh')],...st.pts.map((p,i)=>{const ok=valid(p.v);return[i+1,name(p),p.v??'',(p.x*w).toFixed(1),(p.y*h).toFixed(1),ok?zones()[band(p.v)]:'',ok?oshaTxt(p.v):'',ok?dur(niosh(p.v)):'']})])];down(new Blob(['\ufeff'+d.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fname('csv'))});
 $('png').addEventListener('click',()=>{draw(true);const W=1200,H=cv.height,o=document.createElement('canvas');o.width=W;o.height=H+190;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,o.height);c.fillStyle='#14202a';c.font='700 30px system-ui,sans-serif';c.fillText(t('ttl_'+mode),24,42,W-48);c.font='18px system-ui,sans-serif';c.fillText($('meta').textContent,24,72,W-48);c.drawImage(cv,0,92);
  let x=24;const y=H+116;c.font='17px system-ui,sans-serif';zones().forEach((z,i)=>{c.fillStyle=`rgb(${COL[i]})`;c.fillRect(x,y,22,22);c.strokeStyle='#14202a';c.strokeRect(x,y,22,22);c.fillStyle='#14202a';c.fillText(z+' dBA',x+30,y+17);x+=192});
  c.font='16px system-ui,sans-serif';c.fillText(t(isO()?'esto':'est')+' Prevent EHS · preventehspr.com',24,H+172,W-48);draw();o.toBlob(b=>down(b,fname('png')))});
