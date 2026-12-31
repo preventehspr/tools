@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEG Exposure Statistics</title>
-<meta name="claude:search" content="An industrial hygiene statistics tool for a similar exposure group. The user pastes air sampling results and an occupational exposure limit and gets the geometric mean, geometric standard deviation, 95th percentile, upper tolerance limit, exceedance fraction and an AIHA exposure category, with each result charted against the limit. Similar to IHStats or an exposure assessment calculator.">
+<meta name="claude:search" content="An industrial hygiene statistics tool for a similar exposure group. The user pastes air sampling results and an occupational exposure limit and gets the geometric mean, geometric standard deviation, 95th percentile, upper tolerance limit, exceedance fraction and an AIHA exposure category, with each result charted against the limit. Spanish and English. Similar to IHStats or an exposure assessment calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -41,6 +41,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:480px){.scale{flex-direction:column;gap:5px}.scale div{display:flex;gap:8px;text-align:left}.scale small{margin-left:auto}}
 .scale div{flex:1;padding:6px;border-radius:4px;color:#fff;text-align:center}
 .exs{margin-top:16px}.exs h2{font-size:18px;margin:0 0 4px}.exs .go{display:flex;flex-wrap:wrap;gap:0 10px;align-items:end}.exs .go>div{flex:1 1 300px}.exs .go button{margin-right:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}header>div:first-child{flex:1 1 420px}
+.seg{display:inline-flex;border:1px solid var(--acc);overflow:hidden}.seg button{margin:0;border:0;border-radius:0;background:transparent;color:var(--acc)}.seg button[aria-pressed=true]{background:var(--btn);color:#fff}
 .tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:5px;padding:1px 8px;font-size:13px;font-weight:600}
 dl{margin:.4rem 0}dt{font-weight:600;margin-top:.7rem}dd{margin:0;font-size:15px}
 [hidden]{display:none!important}
@@ -60,24 +62,26 @@ input,select,textarea{border-color:#8a97a3}
 </head>
 <body>
 <main>
-<h1>SEG exposure statistics</h1>
-<p class="note">Rate a similar exposure group (SEG) from its air sampling results, using lognormal statistics and the AIHA exposure categories. Results stay in this browser.</p>
+<header>
+ <div><h1 data-t="h1"></h1><p class="note" data-t="intro"></p></div>
+ <div class="seg" role="group" aria-label="Language / Idioma"><button type="button" id="lang-en" lang="en">English</button><button type="button" id="lang-es" lang="es">Español</button></div>
+</header>
 
-<section class="pan exs" aria-label="Fictitious SEG examples">
-  <h2>Fictitious SEG examples</h2>
-  <p class="note">Each example teaches how to read one statistic. The companies, people and results are invented. The limits are OSHA 8-hour PELs.</p>
-  <div class="go"><div><label for="ex">Example</label><select id="ex"></select></div><button id="exgo" type="button">Show example</button><button id="exback" class="sec" type="button" hidden>Back to my data</button></div>
+<section class="pan exs" aria-labelledby="exh">
+  <h2 id="exh" data-t="exh"></h2>
+  <p class="note" data-t="exn"></p>
+  <div class="go"><div><label for="ex" data-t="exl"></label><select id="ex"></select></div><button id="exgo" type="button" data-t="exgo"></button><button id="exback" class="sec" type="button" hidden data-t="exback"></button></div>
   <div id="exsay" role="status"></div>
 </section>
 <div class="grid">
-<section class="pan" aria-label="Inputs">
-  <label for="seg">SEG / agent</label>
+<section class="pan" id="in">
+  <label for="seg" data-t="l-seg"></label>
   <input id="seg" value="Grinding operators: respirable crystalline silica">
   <div class="row">
-    <div><label for="oel">OEL (8-hr TWA)</label><input id="oel" type="number" min="0" step="any" value="50"></div>
-    <div><label for="unit">Units</label><select id="unit"><option>µg/m³</option><option>mg/m³</option><option>ppm</option><option>f/cc</option><option>dBA</option></select></div>
+    <div><label for="oel" data-t="l-oel"></label><input id="oel" type="number" min="0" step="any" value="50"></div>
+    <div><label for="unit" data-t="l-unit"></label><select id="unit"><option>µg/m³</option><option>mg/m³</option><option>ppm</option><option>f/cc</option><option>dBA</option></select></div>
   </div>
-  <label for="data">Results, one per line or comma separated. Write non-detects as &lt;LOD, e.g. &lt;5</label>
+  <label for="data" data-t="l-data"></label>
   <textarea id="data">12
 31
 8
@@ -86,54 +90,145 @@ input,select,textarea{border-color:#8a97a3}
 47
 18
 26</textarea>
-  <p class="note">Sample values above are examples. Non-detects are replaced with LOD ÷ √2.</p>
-  <button id="calc" type="button">Calculate</button><button id="copy" class="sec" type="button">Copy summary</button><button id="clear" class="sec" type="button">Clear</button>
+  <p class="note" data-t="n-data"></p>
+  <button id="calc" type="button" data-t="calc"></button><button id="copy" class="sec" type="button" data-t="copy"></button><button id="clear" class="sec" type="button" data-t="clear"></button>
 </section>
 
-<section aria-label="Results" id="out" aria-live="polite"></section>
+<section id="out" aria-live="polite"></section>
 </div>
 
-<p class="note" style="margin-top:20px">Method: GM = e^μ, GSD = e^σ of the natural-log results; X0.95 = e^(μ + 1.645σ); exceedance fraction = 1 − Φ((ln OEL − μ) ÷ σ); 95%/95% UTL = e^(μ + Kσ) with K from the Natrella approximation. AIHA category from X0.95 as a share of the OEL: 0 under 1%, 1 from 1 to 10%, 2 from 10 to 50%, 3 from 50 to 100%, 4 over 100%. With fewer than 6 samples the estimates are very uncertain. For decisions, review with a qualified industrial hygienist. <a href="https://preventehspr.com/request-a-quote/">Request IH sampling from Prevent EHS</a>.</p>
+<p class="note" id="meth" style="margin-top:20px"></p>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
 const COL=['--c0','--c1','--c2','--c3','--c4'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
-const CAT=['0: Negligible','1: Highly controlled','2: Well controlled','3: Controlled','4: Poorly controlled'];
-const RNG=['under 1%','1 to 10%','10 to 50%','50 to 100%','over 100%'];
-const ACT=['No action beyond documentation.','General hazard communication; periodic reassessment.','Exposure-specific training and periodic monitoring.','Required controls, workplace monitoring and medical surveillance as the standard requires; consider respiratory protection.','Immediate controls under the hierarchy of controls, respiratory protection, and follow-up sampling.'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f=(n,d=3)=>Number.isFinite(n)?Number(n.toPrecision(d)).toLocaleString():'—';
+const f=(n,d=3)=>Number.isFinite(n)?Number(n.toPrecision(d)).toLocaleString('en-US'):'—';
 function phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
 function parse(txt){return txt.split(/[\s,;]+/).filter(Boolean).map(s=>{const nd=s.startsWith('<');const v=parseFloat(s.replace('<',''));return Number.isFinite(v)&&v>0?{v:nd?v/Math.SQRT2:v,raw:v,nd}:null}).filter(Boolean)}
-// Fictitious groups; each one shows how to read a statistic
-const EX=[
-{oel:200,u:'ppm',d:'18 25 31 22 40 28 35 20 46 27',t:"GM, GSD and 95th percentile: a steady group",seg:"Fictitious: Spray painters, toluene",say:"Ten full-shift samples from painters who do the same job in the same booth. The results are close together, so the GSD is low and the 95th percentile sits not far above the geometric mean."},
-{oel:50,u:'µg/m³',d:'9 14 20 11',t:"Upper tolerance limit: few samples",seg:"Fictitious: Concrete finishers, respirable crystalline silica",say:"Only four samples, all well below the limit. The 95th percentile looks acceptable, but its upper limit (UTL) is above the OEL. Four samples are not enough to be 95% confident."},
-{oel:5,u:'µg/m³',d:'1.2 2.8 0.9 6.4 2.1 3.7 1.6 4.3',t:"Exceedance fraction and arithmetic mean: the average misleads",seg:"Fictitious: Stainless steel welders, hexavalent chromium",say:"The average is below the limit, and only one of eight samples is over it. Even so, the exceedance fraction shows that a meaningful share of shifts would go over."},
-{oel:50,u:'µg/m³',d:'4 48 7 39 3 66 6 45',t:"High GSD: a group that mixes tasks",seg:"Fictitious: Maintenance mechanics, lead",say:"Routine rounds and removal of old paint were sampled as one group. The results fall in two clusters and the GSD is above 3. The next step is to split the group and rate each task by itself."},
-{oel:0.75,u:'ppm',d:'<0.02 0.05 <0.02 0.03 0.08 <0.02 0.04 <0.02 0.06 0.03',t:"Non-detects: results below the LOD",seg:"Fictitious: Laboratory technicians, formaldehyde",say:"Four of ten results are below the limit of detection (LOD) of 0.02 ppm. They are entered as <0.02 and still count."}];
-// ex: example on screen; mine: the person's own entries, kept while they look at examples
-const IN=['seg','oel','unit','data'];
-let summary='',ex=-1,mine=null,open=false;
-const take=()=>Object.fromEntries(IN.map(i=>[i,$(i).value]));
-function banner(){$('exback').hidden=!mine;$('exsay').innerHTML=ex<0?'':`<p><span class="tag">Fictitious example</span> <b>${esc(EX[ex].t)}.</b> ${esc(EX[ex].say)}</p>`}
-function meaning(r,u){
-  const v=x=>f(x)+' '+u,o=r.oel>0;
-  return[['Geometric mean: '+v(r.gm),`The typical exposure. About half of the exposures are expected to be below ${v(r.gm)} and half above.`],
+const T={
+en:{"title":"SEG Exposure Statistics",
+"h1":"SEG exposure statistics",
+"intro":"Rate a similar exposure group (SEG) from its air sampling results, using lognormal statistics and the AIHA exposure categories. Results stay in this browser.",
+"exh":"Fictitious SEG examples",
+"exn":"Each example teaches how to read one statistic. The companies, people and results are invented. The limits are OSHA 8-hour PELs.",
+"exl":"Example",
+"exgo":"Show example",
+"exback":"Back to my data",
+"l-seg":"SEG / agent",
+"l-oel":"OEL (8-hr TWA)",
+"l-unit":"Units",
+"l-data":"Results, one per line or comma separated. Write non-detects as <LOD, e.g. <5",
+"n-data":"Sample values above are examples. Non-detects are replaced with LOD ÷ √2.",
+"calc":"Calculate",
+"copy":"Copy summary",
+"clear":"Clear",
+"meth":"Method: GM = e^μ, GSD = e^σ of the natural-log results; X0.95 = e^(μ + 1.645σ); exceedance fraction = 1 − Φ((ln OEL − μ) ÷ σ); 95%/95% UTL = e^(μ + Kσ) with K from the Natrella approximation. AIHA category from X0.95 as a share of the OEL: 0 under 1%, 1 from 1 to 10%, 2 from 10 to 50%, 3 from 50 to 100%, 4 over 100%. With fewer than 6 samples the estimates are very uncertain. For decisions, review with a qualified industrial hygienist. <a href=\"https://preventehspr.com/request-a-quote/\">Request IH sampling from Prevent EHS</a>.",
+"seg":"Grinding operators: respirable crystalline silica",
+"in":"Inputs",
+"out":"Results",
+"tag":"Fictitious example",
+"two":"Enter at least two results to calculate statistics.",
+"cath":"AIHA exposure category",
+"few":"Fewer than 6 samples: treat these estimates as preliminary.",
+"hom":"GSD above 3: the group may not be homogeneous. Check whether it should be split into separate SEGs.",
+"barl":"Results compared with the OEL",
+"smp":"Sample",
+"scn":"AIHA category by the 95th percentile, as a share of the OEL.",
+"meanh":"What each statistic means with these numbers",
+"sumc":"AIHA category",
+"na":"n/a",
+"nd":"ND",
+"copied":"Copied",
+"cfail":"Copy failed",
+"x95":p=>`X0.95 is ${p}% of the OEL.`,"dash":(o,u)=>`Dashed line: OEL ${o} ${u}. Red bars exceed it; striped bars are non-detects.`,
+"cat":['0: Negligible','1: Highly controlled','2: Well controlled','3: Controlled','4: Poorly controlled'],
+"rng":['under 1%','1 to 10%','10 to 50%','50 to 100%','over 100%'],
+"act":['No action beyond documentation.','General hazard communication; periodic reassessment.','Exposure-specific training and periodic monitoring.','Required controls, workplace monitoring and medical surveillance as the standard requires; consider respiratory protection.','Immediate controls under the hierarchy of controls, respiratory protection, and follow-up sampling.'],
+"st":["Samples", "Geometric mean", "GSD", "95th percentile", "95%/95% UTL", "Exceedance fraction", "Arithmetic mean", "Maximum"],
+"mean":(r,u)=>{const v=x=>f(x)+' '+u,o=r.oel>0;return[['Geometric mean: '+v(r.gm),`The typical exposure. About half of the exposures are expected to be below ${v(r.gm)} and half above.`],
   ['GSD: '+f(r.gsd),`How spread out the results are. A GSD of 1 would mean no variation. `+(r.gsd>3?'This one is above 3, so the group may mix different tasks or conditions.':r.gsd<1.5?'This one is low: exposures change little from one sample to the next.':'This one shows moderate variation.')],
   ['95th percentile: '+v(r.x95),`An estimated 95 of every 100 exposures are below this value.`+(o?` It is ${f(100*r.x95/r.oel,2)}% of the OEL, and it sets the AIHA category.`:'')],
   ['95%/95% UTL: '+v(r.utl),`The upper limit of the 95th percentile. We can be 95% confident that the true 95th percentile is no higher than this.`+(o?(r.utl<r.oel?' It is below the OEL, so the data support an acceptable exposure at that confidence.':r.x95<r.oel?' The 95th percentile is below the OEL but this limit is not, so there is still uncertainty. More samples usually bring it down.':' It is above the OEL, and so is the 95th percentile.'):'')],
   ...(o?[['Exceedance fraction: '+(r.ef<.001?'under 0.1':f(100*r.ef,2))+'%',r.ef<.001?'Fewer than 1 in 1,000 exposures are expected to be over the OEL.':`About ${f(100*r.ef,2)} of every 100 exposures are expected to be over the OEL.`]]:[]),
   ['Arithmetic mean: '+v(r.am),'The average of the results. It helps to estimate long-term dose.'+(o&&r.am<r.oel&&r.x95>r.oel?' Here it is below the OEL while the 95th percentile is above it, so the average alone would hide the problem.':' It does not show how high the worst exposures get.')],
   ['Maximum: '+v(r.mx),'The highest result measured'+(r.mxnd?' (a non-detect, at LOD ÷ √2)':'')+'. Exposures that were not sampled can be higher.'],
-  ...(r.nd?[['Non-detects: '+r.nd+' of '+r.n,'Results below the limit of detection. This tool replaces each one with LOD ÷ √2. With many non-detects the estimates are less reliable.']]:[])]
-  .map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}
+  ...(r.nd?[['Non-detects: '+r.nd+' of '+r.n,'Results below the limit of detection. This tool replaces each one with LOD ÷ √2. With many non-detects the estimates are less reliable.']]:[])]}},
+es:{"title":"Estadísticas de exposición para SEG",
+"h1":"Estadísticas de exposición para SEG",
+"intro":"Evalúe un grupo de exposición similar (SEG) con sus resultados de muestreo de aire, usando estadística lognormal y las categorías de exposición de AIHA. Los resultados se quedan en este navegador.",
+"exh":"Ejemplos ficticios de SEG",
+"exn":"Cada ejemplo enseña a leer una estadística. Las empresas, las personas y los resultados son inventados. Los límites son los PEL de 8 horas de OSHA.",
+"exl":"Ejemplo",
+"exgo":"Ver ejemplo",
+"exback":"Volver a mis datos",
+"l-seg":"SEG / agente",
+"l-oel":"Límite (OEL, TWA 8 h)",
+"l-unit":"Unidades",
+"l-data":"Resultados, uno por línea o separados por comas. Escriba los no detectados como <LOD, por ejemplo <5",
+"n-data":"Los valores que ve son ejemplos. Use punto decimal, porque la coma separa resultados. Los no detectados se sustituyen por LOD ÷ √2.",
+"calc":"Calcular",
+"copy":"Copiar resumen",
+"clear":"Borrar",
+"meth":"Método: GM = e^μ, GSD = e^σ de los resultados en logaritmo natural; X0.95 = e^(μ + 1.645σ); fracción de excedencia = 1 − Φ((ln OEL − μ) ÷ σ); UTL 95%/95% = e^(μ + Kσ), con K por la aproximación de Natrella. Categoría AIHA según X0.95 como porcentaje del OEL: 0 bajo 1%, 1 de 1 a 10%, 2 de 10 a 50%, 3 de 50 a 100%, 4 sobre 100%. Con menos de 6 muestras los estimados son muy inciertos. Para tomar decisiones, revise los resultados con un higienista industrial cualificado. <a href=\"https://preventehspr.com/es/solicitar-cotizacion/\">Solicite muestreo de higiene industrial a Prevent EHS</a>.",
+"seg":"Operadores de esmerilado: sílice cristalina respirable",
+"in":"Datos",
+"out":"Resultados",
+"tag":"Ejemplo ficticio",
+"two":"Escriba al menos dos resultados para calcular las estadísticas.",
+"cath":"Categoría de exposición AIHA",
+"few":"Menos de 6 muestras: trate estos estimados como preliminares.",
+"hom":"GSD mayor de 3: el grupo podría no ser homogéneo. Verifique si debe dividirse en SEG separados.",
+"barl":"Resultados comparados con el OEL",
+"smp":"Muestra",
+"scn":"Categoría AIHA según el percentil 95, como porcentaje del OEL.",
+"meanh":"Qué significa cada estadística con estos números",
+"sumc":"Categoría AIHA",
+"na":"no disponible",
+"nd":"ND",
+"copied":"Copiado",
+"cfail":"No se pudo copiar",
+"x95":p=>`X0.95 es ${p}% del OEL.`,"dash":(o,u)=>`Línea entrecortada: OEL ${o} ${u}. Las barras rojas lo exceden; las rayadas son no detectados.`,
+"cat":['0: Insignificante','1: Muy controlada','2: Bien controlada','3: Controlada','4: Mal controlada'],
+"rng":['bajo 1%','1 a 10%','10 a 50%','50 a 100%','sobre 100%'],
+"act":["Ninguna acción aparte de documentar.", "Comunicación general de riesgos; reevaluación periódica.", "Adiestramiento específico sobre la exposición y monitoreo periódico.", "Controles requeridos, monitoreo del lugar de trabajo y vigilancia médica según lo exija la norma; considere protección respiratoria.", "Controles inmediatos según la jerarquía de controles, protección respiratoria y muestreo de seguimiento."],
+"st":["Muestras", "Media geométrica", "GSD", "Percentil 95", "UTL 95%/95%", "Fracción de excedencia", "Media aritmética", "Máximo"],
+"mean":(r,u)=>{const v=x=>f(x)+' '+u,o=r.oel>0;return[['Media geométrica: '+v(r.gm),`La exposición típica. Se espera que cerca de la mitad de las exposiciones esté por debajo de ${v(r.gm)} y la otra mitad por encima.`],
+  ['GSD: '+f(r.gsd),`Cuánto varían los resultados. Una GSD de 1 sería ninguna variación. `+(r.gsd>3?'Esta pasa de 3, así que el grupo podría mezclar tareas o condiciones distintas.':r.gsd<1.5?'Esta es baja: las exposiciones cambian poco de una muestra a otra.':'Esta indica una variación moderada.')],
+  ['Percentil 95: '+v(r.x95),`Se estima que 95 de cada 100 exposiciones están bajo este valor.`+(o?` Es ${f(100*r.x95/r.oel,2)}% del OEL y define la categoría AIHA.`:'')],
+  ['UTL 95%/95%: '+v(r.utl),`El límite superior del percentil 95. Podemos tener 95% de confianza de que el percentil 95 verdadero no pasa de este valor.`+(o?(r.utl<r.oel?' Está bajo el OEL, así que los datos apoyan una exposición aceptable con esa confianza.':r.x95<r.oel?' El percentil 95 está bajo el OEL pero este límite no, así que todavía hay incertidumbre. Más muestras normalmente lo bajan.':' Está sobre el OEL, igual que el percentil 95.'):'')],
+  ...(o?[['Fracción de excedencia: '+(r.ef<.001?'menos de 0.1':f(100*r.ef,2))+'%',r.ef<.001?'Se espera que menos de 1 de cada 1,000 exposiciones pase el OEL.':`Se espera que cerca de ${f(100*r.ef,2)} de cada 100 exposiciones pasen el OEL.`]]:[]),
+  ['Media aritmética: '+v(r.am),'El promedio de los resultados. Ayuda a estimar la dosis a largo plazo.'+(o&&r.am<r.oel&&r.x95>r.oel?' Aquí está bajo el OEL mientras el percentil 95 lo pasa, así que el promedio por sí solo escondería el problema.':' No muestra qué tan altas llegan a ser las peores exposiciones.')],
+  ['Máximo: '+v(r.mx),'El resultado más alto medido'+(r.mxnd?' (un no detectado, en LOD ÷ √2)':'')+'. Las exposiciones que no se muestrearon pueden ser más altas.'],
+  ...(r.nd?[['No detectados: '+r.nd+' de '+r.n,'Resultados bajo el límite de detección. Esta herramienta sustituye cada uno por LOD ÷ √2. Con muchos no detectados los estimados son menos confiables.']]:[])]}}};
+// Fictitious groups; each one shows how to read a statistic
+const EX=[
+{oel:200,u:'ppm',d:'18 25 31 22 40 28 35 20 46 27',
+ en:["GM, GSD and 95th percentile: a steady group","Fictitious: Spray painters, toluene","Ten full-shift samples from painters who do the same job in the same booth. The results are close together, so the GSD is low and the 95th percentile sits not far above the geometric mean."],
+ es:["GM, GSD y percentil 95: un grupo estable", "Ficticio: Pintores con pistola, tolueno", "Diez muestras de turno completo de pintores que hacen el mismo trabajo en la misma cabina. Los resultados se parecen, así que la GSD es baja y el percentil 95 queda no muy por encima de la media geométrica."]},
+{oel:50,u:'µg/m³',d:'9 14 20 11',
+ en:["Upper tolerance limit: few samples","Fictitious: Concrete finishers, respirable crystalline silica","Only four samples, all well below the limit. The 95th percentile looks acceptable, but its upper limit (UTL) is above the OEL. Four samples are not enough to be 95% confident."],
+ es:["Límite superior (UTL): pocas muestras", "Ficticio: Terminadores de concreto, sílice cristalina respirable", "Solo cuatro muestras, todas muy por debajo del límite. El percentil 95 parece aceptable, pero su límite superior (UTL) queda sobre el OEL. Cuatro muestras no bastan para tener 95% de confianza."]},
+{oel:5,u:'µg/m³',d:'1.2 2.8 0.9 6.4 2.1 3.7 1.6 4.3',
+ en:["Exceedance fraction and arithmetic mean: the average misleads","Fictitious: Stainless steel welders, hexavalent chromium","The average is below the limit, and only one of eight samples is over it. Even so, the exceedance fraction shows that a meaningful share of shifts would go over."],
+ es:["Fracción de excedencia y media aritmética: el promedio engaña", "Ficticio: Soldadores de acero inoxidable, cromo hexavalente", "El promedio está bajo el límite y solo una de ocho muestras lo pasa. Aun así, la fracción de excedencia muestra que una parte importante de los turnos lo pasaría."]},
+{oel:50,u:'µg/m³',d:'4 48 7 39 3 66 6 45',
+ en:["High GSD: a group that mixes tasks","Fictitious: Maintenance mechanics, lead","Routine rounds and removal of old paint were sampled as one group. The results fall in two clusters and the GSD is above 3. The next step is to split the group and rate each task by itself."],
+ es:["GSD alta: un grupo que mezcla tareas", "Ficticio: Mecánicos de mantenimiento, plomo", "Se muestrearon como un solo grupo las rondas de rutina y la remoción de pintura vieja. Los resultados forman dos grupos y la GSD pasa de 3. El próximo paso es dividir el grupo y evaluar cada tarea por separado."]},
+{oel:0.75,u:'ppm',d:'<0.02 0.05 <0.02 0.03 0.08 <0.02 0.04 <0.02 0.06 0.03',
+ en:["Non-detects: results below the LOD","Fictitious: Laboratory technicians, formaldehyde","Four of ten results are below the limit of detection (LOD) of 0.02 ppm. They are entered as <0.02 and still count."],
+ es:["No detectados: resultados bajo el LOD", "Ficticio: Técnicos de laboratorio, formaldehído", "Cuatro de diez resultados están bajo el límite de detección (LOD) de 0.02 ppm. Se escriben como <0.02 y también cuentan."]}];
+// ex: example on screen; mine: the person's own entries, kept while they look at examples
+const IN=['seg','oel','unit','data'];
+let lang='en',L,summary='',ex=-1,mine=null,open=false;
+const take=()=>Object.fromEntries(IN.map(i=>[i,$(i).value]));
+function banner(){$('exback').hidden=!mine;$('exsay').innerHTML=ex<0?'':`<p><span class="tag">${L.tag}</span> <b>${esc(EX[ex][lang][0])}.</b> ${esc(EX[ex][lang][2])}</p>`}
 function calc(){
   const d=parse($('data').value),oel=parseFloat($('oel').value),u=$('unit').value,seg=$('seg').value,out=$('out');
   save();
-  if(d.length<2){out.innerHTML='<div class="pan"><p>Enter at least two results to calculate statistics.</p></div>';return}
-  const L=d.map(x=>Math.log(x.v)),n=L.length,mu=L.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(L.reduce((a,b)=>a+(b-mu)**2,0)/(n-1));
+  if(d.length<2){out.innerHTML=`<div class="pan"><p>${L.two}</p></div>`;return}
+  const y=d.map(x=>Math.log(x.v)),n=y.length,mu=y.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(y.reduce((a,b)=>a+(b-mu)**2,0)/(n-1));
   const gm=Math.exp(mu),gsd=Math.exp(sd),x95=Math.exp(mu+1.645*sd);
   const zp=1.645,zg=1.645,a=1-zg*zg/(2*(n-1)),b=zp*zp-zg*zg/n,K=a>0?(zp+Math.sqrt(zp*zp-a*b))/a:NaN,utl=Math.exp(mu+K*sd);
   const am=d.reduce((s,x)=>s+x.v,0)/n,mx=Math.max(...d.map(x=>x.v));
@@ -141,35 +236,43 @@ function calc(){
   if(oel>0){ef=sd>0?1-phi((Math.log(oel)-mu)/sd):(gm>oel?1:0);const r=x95/oel;cat=r<.01?0:r<.1?1:r<.5?2:r<=1?3:4}
   const top=Math.max(mx,oel>0?oel:0)*1.1;
   let h='';
-  if(cat>=0)h+=`<div class="cat" style="background:${COL[cat]}"><span>AIHA exposure category</span><b>${CAT[cat]}</b>X0.95 is ${f(100*x95/oel,2)}% of the OEL. ${ACT[cat]}</div>`;
+  if(cat>=0)h+=`<div class="cat" style="background:${COL[cat]}"><span>${L.cath}</span><b>${L.cat[cat]}</b>${L.x95(f(100*x95/oel,2))} ${L.act[cat]}</div>`;
   h+=`<div class="stats">${[
-    ['Samples',n+(d.some(x=>x.nd)?` (${d.filter(x=>x.nd).length} ND)`:'')],
-    ['Geometric mean',f(gm)+' '+u],['GSD',f(gsd)],
-    ['95th percentile',f(x95)+' '+u],['95%/95% UTL',f(utl)+' '+u],
-    ['Exceedance fraction',oel>0?f(100*ef,2)+'%':'—'],['Arithmetic mean',f(am)+' '+u],['Maximum',f(mx)+' '+u]
+    [L.st[0],n+(d.some(x=>x.nd)?` (${d.filter(x=>x.nd).length} ${L.nd})`:'')],
+    [L.st[1],f(gm)+' '+u],[L.st[2],f(gsd)],
+    [L.st[3],f(x95)+' '+u],[L.st[4],f(utl)+' '+u],
+    [L.st[5],oel>0?f(100*ef,2)+'%':'—'],[L.st[6],f(am)+' '+u],[L.st[7],f(mx)+' '+u]
   ].map(s=>`<div class="stat"><span>${s[0]}</span><strong>${esc(s[1])}</strong></div>`).join('')}</div>`;
-  if(n<6)h+='<p class="warn">Fewer than 6 samples: treat these estimates as preliminary.</p>';
-  if(gsd>3)h+='<p class="warn">GSD above 3: the group may not be homogeneous. Check whether it should be split into separate SEGs.</p>';
-  h+=`<div class="bars pan" aria-label="Results compared with the OEL">${d.map((x,i)=>`<div class="bar"><span>Sample ${i+1}</span><div class="track"><i class="${x.nd?'nd':x.v>oel&&oel>0?'over':''}" style="width:${100*x.v/top}%"></i>${oel>0?`<div class="oel" style="left:${100*oel/top}%"></div>`:''}</div><span>${x.nd?'&lt;'+f(x.raw):f(x.v)}</span></div>`).join('')}<p class="note">Dashed line: OEL ${f(oel)} ${esc(u)}. Red bars exceed it; striped bars are non-detects.</p></div>`;
-  h+=`<div class="scale">${CAT.map((c,i)=>`<div style="background:${COL[i]};${i===cat?'outline:3px solid var(--ink)':''}"><b>${c.split(': ')[0]}</b><span>${c.split(': ')[1]}</span><small>${RNG[i]}</small></div>`).join('')}</div><p class="note">AIHA category by the 95th percentile, as a share of the OEL.</p>`;
-  h+=`<details class="pan" id="mean" style="margin-top:14px"${open?' open':''}><summary><b>What each statistic means with these numbers</b></summary><dl>${meaning({gm,gsd,x95,utl,ef,am,mx,mxnd:d.every(x=>x.nd||x.v<mx),n,nd:d.filter(x=>x.nd).length,oel},u)}</dl></details>`;
+  if(n<6)h+=`<p class="warn">${L.few}</p>`;
+  if(gsd>3)h+=`<p class="warn">${L.hom}</p>`;
+  h+=`<div class="bars pan" aria-label="${L.barl}">${d.map((x,i)=>`<div class="bar"><span>${L.smp} ${i+1}</span><div class="track"><i class="${x.nd?'nd':x.v>oel&&oel>0?'over':''}" style="width:${100*x.v/top}%"></i>${oel>0?`<div class="oel" style="left:${100*oel/top}%"></div>`:''}</div><span>${x.nd?'&lt;'+f(x.raw):f(x.v)}</span></div>`).join('')}<p class="note">${L.dash(f(oel),esc(u))}</p></div>`;
+  h+=`<div class="scale">${L.cat.map((c,i)=>`<div style="background:${COL[i]};${i===cat?'outline:3px solid var(--ink)':''}"><b>${c.split(': ')[0]}</b><span>${c.split(': ')[1]}</span><small>${L.rng[i]}</small></div>`).join('')}</div><p class="note">${L.scn}</p>`;
+  h+=`<details class="pan" id="mean" style="margin-top:14px"${open?' open':''}><summary><b>${L.meanh}</b></summary><dl>${L.mean({gm,gsd,x95,utl,ef,am,mx,mxnd:d.every(x=>x.nd||x.v<mx),n,nd:d.filter(x=>x.nd).length,oel},u).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></details>`;
   out.innerHTML=h;
-  summary=`${seg}\nOEL: ${oel} ${u}\nn = ${n}\nGM = ${f(gm)} ${u}, GSD = ${f(gsd)}\nX0.95 = ${f(x95)} ${u}, 95%/95% UTL = ${f(utl)} ${u}\nExceedance fraction = ${f(100*ef,2)}%\nAIHA category ${cat>=0?CAT[cat]:'n/a'}`;
+  summary=`${seg}\nOEL: ${oel} ${u}\nn = ${n}\nGM = ${f(gm)} ${u}, GSD = ${f(gsd)}\nX0.95 = ${f(x95)} ${u}, ${L.st[4]} = ${f(utl)} ${u}\n${L.st[5]} = ${f(100*ef,2)}%\n${L.sumc} ${cat>=0?L.cat[cat]:L.na}`;
 }
 const KEY='peh-seg-v1';
-$('ex').innerHTML=EX.map((e,i)=>`<option value="${i}">${i+1}. ${esc(e.t)}</option>`).join('');
-function save(){try{localStorage.setItem(KEY,JSON.stringify({seg:$('seg').value,oel:$('oel').value,unit:$('unit').value,data:$('data').value,ex,mine}))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){$('seg').value=s.seg;$('oel').value=s.oel;$('unit').value=s.unit;$('data').value=s.data;if(EX[s.ex]){ex=s.ex;open=true;$('ex').value=ex}mine=s.mine||null}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({seg:$('seg').value,oel:$('oel').value,unit:$('unit').value,data:$('data').value,ex,mine,lang}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){$('seg').value=s.seg;$('oel').value=s.oel;$('unit').value=s.unit;$('data').value=s.data;if(T[s.lang])lang=s.lang;if(EX[s.ex]){ex=s.ex;open=true}mine=s.mine||null}}catch(e){}
 $('calc').addEventListener('click',calc);
 let touched=!mine;
-$('exgo').addEventListener('click',()=>{if(touched)mine=take();touched=false;ex=+$('ex').value;const e=EX[ex];$('seg').value=e.seg;$('oel').value=e.oel;$('unit').value=e.u;$('data').value=e.d.replace(/ /g,'\n');open=true;banner();calc()});
-$('exback').addEventListener('click',()=>{for(const i in mine)$(i).value=mine[i];mine=null;touched=true;ex=-1;open=false;banner();calc()});
+$('exgo').addEventListener('click',()=>{if(touched)mine=take();touched=false;ex=+$('ex').value;const e=EX[ex];$('seg').value=e[lang][1];$('oel').value=e.oel;$('unit').value=e.u;$('data').value=e.d.replace(/ /g,'\n');open=true;banner();calc()});
+$('exback').addEventListener('click',()=>{for(const i in mine)$(i).value=mine[i];own();mine=null;touched=true;ex=-1;open=false;banner();calc()});
 $('out').addEventListener('toggle',e=>{if(e.target.id==='mean')open=e.target.open},true);
 IN.forEach(i=>$(i).addEventListener('input',()=>{touched=true;ex=-1;banner()}));
 ['seg','oel','unit','data'].forEach(id=>$(id).addEventListener('input',calc));
 $('clear').addEventListener('click',()=>{$('data').value='';$('seg').value='';ex=-1;banner();calc()});
-$('copy').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText(summary).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary',1500)},()=>{b.textContent='Copy failed'})});
-banner();calc();
+$('copy').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText(summary).then(()=>{b.textContent=L.copied;setTimeout(()=>b.textContent=L.copy,1500)},()=>{b.textContent=L.cfail})});
+// The starting example name follows the language; a name the person typed stays as it is
+function own(){if([T.en.seg,T.es.seg].includes($('seg').value))$('seg').value=L.seg}
+function setLang(l){lang=l;L=T[l];document.documentElement.lang=l;document.title=L.title;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
+  $('lang-en').setAttribute('aria-pressed',l==='en');$('lang-es').setAttribute('aria-pressed',l==='es');
+  $('meth').innerHTML=L.meth;$('in').setAttribute('aria-label',L.in);$('out').setAttribute('aria-label',L.out);
+  const k=$('ex').value||Math.max(ex,0);$('ex').innerHTML=EX.map((e,i)=>`<option value="${i}">${i+1}. ${esc(e[l][0])}</option>`).join('');$('ex').value=k;
+  if(ex>=0)$('seg').value=EX[ex][l][1];else own();banner();calc()}
+$('lang-en').addEventListener('click',()=>setLang('en'));$('lang-es').addEventListener('click',()=>setLang('es'));
+const q=new URLSearchParams(location.search).get('lang');setLang(T[q]?q:lang);
 }
 </script>
 <aside id="pehs-feedback" style="max-width:1100px;margin:28px auto 16px;padding:14px 16px;border-top:1px solid #cfd8e0;font:15px/1.5 'Source Sans 3','Segoe UI',Arial,sans-serif">¿Tiene sugerencias para mejorar esta herramienta? <span lang="en">/ Have suggestions to improve this tool?</span> <a href="mailto:preventehs@gmail.com?subject=Sugerencia%20/%20Suggestion%3A%20SEG%20Exposure%20Statistics">preventehs@gmail.com</a></aside>
