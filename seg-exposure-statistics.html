@@ -106,7 +106,10 @@ const COL=['--c0','--c1','--c2','--c3','--c4'].map(v=>getComputedStyle(document.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(n,d=3)=>Number.isFinite(n)?Number(n.toPrecision(d)).toLocaleString('en-US'):'—';
 function phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
-function parse(txt){return txt.split(/[\s,;]+/).filter(Boolean).map(s=>{const nd=s.startsWith('<');const v=parseFloat(s.replace('<',''));return Number.isFinite(v)&&v>0?{v:nd?v/Math.SQRT2:v,raw:v,nd}:null}).filter(Boolean)}
+function parse(t){let bad=0;const d=[];for(const w of t.replace(/<\s+/g,'<').split(/[\s;]+/).filter(Boolean)){
+  // "12,5" could be a decimal comma or two values, so it is reported and never guessed
+  if(/^<?\d+,\d+$/.test(w)){bad++;continue}
+  for(const s of w.split(',').filter(Boolean)){const m=/^(<?)(\d*\.?\d+(?:e[+-]?\d+)?|\d+\.)$/i.exec(s),v=m?parseFloat(m[2]):0,nd=!!m?.[1];if(v>0)d.push({v:nd?v/Math.SQRT2:v,raw:v,nd});else bad++}}return{d,bad}}
 const T={
 en:{"title":"SEG Exposure Statistics",
 "h1":"SEG exposure statistics",
@@ -119,8 +122,8 @@ en:{"title":"SEG Exposure Statistics",
 "l-seg":"SEG / agent",
 "l-oel":"OEL (8-hr TWA)",
 "l-unit":"Units",
-"l-data":"Results, one per line or comma separated. Write non-detects as <LOD, e.g. <5",
-"n-data":"Sample values above are examples. Non-detects are replaced with LOD ÷ √2.",
+"l-data":"Results, one per line. Write non-detects as <LOD, e.g. <5",
+"n-data":"Sample values above are examples. Use a point for decimals. Non-detects are replaced with LOD ÷ √2.",
 "calc":"Calculate",
 "copy":"Copy summary",
 "clear":"Clear",
@@ -142,6 +145,7 @@ en:{"title":"SEG Exposure Statistics",
 "nd":"ND",
 "copied":"Copied",
 "cfail":"Copy failed",
+"bad":n=>`${n} ${n>1?'entries were':'entry was'} not read. Use positive numbers with a point for decimals, one per line.`,
 "x95":p=>`X0.95 is ${p}% of the OEL.`,"dash":(o,u)=>`Dashed line: OEL ${o} ${u}. Red bars exceed it; striped bars are non-detects.`,
 "cat":['0: Negligible','1: Highly controlled','2: Well controlled','3: Controlled','4: Poorly controlled'],
 "rng":['under 1%','1 to 10%','10 to 50%','50 to 100%','over 100%'],
@@ -166,8 +170,8 @@ es:{"title":"Estadísticas de exposición para SEG",
 "l-seg":"SEG / agente",
 "l-oel":"Límite (OEL, TWA 8 h)",
 "l-unit":"Unidades",
-"l-data":"Resultados, uno por línea o separados por comas. Escriba los no detectados como <LOD, por ejemplo <5",
-"n-data":"Los valores que ve son ejemplos. Use punto decimal, porque la coma separa resultados. Los no detectados se sustituyen por LOD ÷ √2.",
+"l-data":"Resultados, uno por línea. Escriba los no detectados como <LOD, por ejemplo <5",
+"n-data":"Los valores que ve son ejemplos. Use punto decimal. Los no detectados se sustituyen por LOD ÷ √2.",
 "calc":"Calcular",
 "copy":"Copiar resumen",
 "clear":"Borrar",
@@ -189,6 +193,7 @@ es:{"title":"Estadísticas de exposición para SEG",
 "nd":"ND",
 "copied":"Copiado",
 "cfail":"No se pudo copiar",
+"bad":n=>`No se ${n>1?`leyeron ${n} valores`:'leyó 1 valor'}. Use números positivos con punto decimal, uno por línea.`,
 "x95":p=>`X0.95 es ${p}% del OEL.`,"dash":(o,u)=>`Línea entrecortada: OEL ${o} ${u}. Las barras rojas lo exceden; las rayadas son no detectados.`,
 "cat":['0: Insignificante','1: Muy controlada','2: Bien controlada','3: Controlada','4: Mal controlada'],
 "rng":['bajo 1%','1 a 10%','10 a 50%','50 a 100%','sobre 100%'],
@@ -225,9 +230,9 @@ let lang='en',L,summary='',ex=-1,mine=null,open=false;
 const take=()=>Object.fromEntries(IN.map(i=>[i,$(i).value]));
 function banner(){$('exback').hidden=!mine;$('exsay').innerHTML=ex<0?'':`<p><span class="tag">${L.tag}</span> <b>${esc(EX[ex][lang][0])}.</b> ${esc(EX[ex][lang][2])}</p>`}
 function calc(){
-  const d=parse($('data').value),oel=parseFloat($('oel').value),u=$('unit').value,seg=$('seg').value,out=$('out');
+  const {d,bad}=parse($('data').value),warn=bad?`<p class="warn"><b>${L.bad(bad)}</b></p>`:'',oel=parseFloat($('oel').value),u=$('unit').value,seg=$('seg').value,out=$('out');
   save();
-  if(d.length<2){out.innerHTML=`<div class="pan"><p>${L.two}</p></div>`;return}
+  if(d.length<2){out.innerHTML=`<div class="pan">${warn}<p>${L.two}</p></div>`;summary=L.two;return}
   const y=d.map(x=>Math.log(x.v)),n=y.length,mu=y.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(y.reduce((a,b)=>a+(b-mu)**2,0)/(n-1));
   const gm=Math.exp(mu),gsd=Math.exp(sd),x95=Math.exp(mu+1.645*sd);
   const zp=1.645,zg=1.645,a=1-zg*zg/(2*(n-1)),b=zp*zp-zg*zg/n,K=a>0?(zp+Math.sqrt(zp*zp-a*b))/a:NaN,utl=Math.exp(mu+K*sd);
@@ -235,7 +240,7 @@ function calc(){
   let ef=NaN,cat=-1;
   if(oel>0){ef=sd>0?1-phi((Math.log(oel)-mu)/sd):(gm>oel?1:0);const r=x95/oel;cat=r<.01?0:r<.1?1:r<.5?2:r<=1?3:4}
   const top=Math.max(mx,oel>0?oel:0)*1.1;
-  let h='';
+  let h=warn;
   if(cat>=0)h+=`<div class="cat" style="background:${COL[cat]}"><span>${L.cath}</span><b>${L.cat[cat]}</b>${L.x95(f(100*x95/oel,2))} ${L.act[cat]}</div>`;
   h+=`<div class="stats">${[
     [L.st[0],n+(d.some(x=>x.nd)?` (${d.filter(x=>x.nd).length} ${L.nd})`:'')],
